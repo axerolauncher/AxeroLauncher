@@ -48,7 +48,9 @@ public final class RustGraphicsConfig {
             ActivityManager am = (ActivityManager)
                     context.getSystemService(Context.ACTIVITY_SERVICE);
             ConfigurationInfo info = am.getDeviceConfigurationInfo();
-            return info == null ? 0 : info.getGlEsVersion();
+            if (info == null) return 0;
+            int v = info.reqGlEsVersion;
+            return ((v >> 16) & 0xffff) + ((v & 0xffff) / 10.0);
         } catch (Exception e) {
             return 0;
         }
