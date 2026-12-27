@@ -107,7 +107,12 @@ public class MojoApplication extends Application {
 
 	@Override
     protected void attachBaseContext(Context base) {
-        super.attachBaseContext(LocaleUtils.setLocale(base));
+        try { git.artdeell.mojo.axero.AxeroCrashLogger.install(base); } catch (Throwable ignored) {}
+        try {
+            super.attachBaseContext(LocaleUtils.setLocale(base));
+        } catch (Throwable t) {
+            super.attachBaseContext(base);
+        }
     }
 
     @Override

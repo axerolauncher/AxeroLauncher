@@ -84,9 +84,13 @@ android {
         versionCode getDateSeconds()
         versionName getVersionName()
         multiDexEnabled false //important
-        // -PaxeroAbi=armeabi-v7a builds a light 32-bit-only APK.
+        // Axero default: light 32-bit-only APK for low-end Android Go
+        // phones (e.g. Redmi A2+). -PaxeroAbi=<abi> overrides;
+        // -PaxeroAllAbi builds every ABI.
         if (project.hasProperty('axeroAbi')) {
             ndk { abiFilters project.property('axeroAbi') }
+        } else if (!project.hasProperty('axeroAllAbi')) {
+            ndk { abiFilters 'armeabi-v7a' }
         }
         resValue 'string', 'curseforge_api_key', getCFApiKey()
         resValue 'string', 'group_id', 'com.axero'
@@ -370,6 +374,8 @@ task bundleRustEngine {
         ]
         if (project.hasProperty('axeroAbi')) {
             builds = builds.subMap([project.property('axeroAbi')])
+        } else if (!project.hasProperty('axeroAllAbi')) {
+            builds = builds.subMap(['armeabi-v7a'])
         }
         builds.each { abi, sha ->
             def apk = new File(work, "starling-0.9.3-${abi}.apk")
