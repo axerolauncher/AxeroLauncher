@@ -404,6 +404,5 @@ task bundleRustEngine {
         println 'Axero: bundled embedded Rust engine (Starling v0.9.3)'
     }
 }
-tasks.whenTaskAdded { task ->
-    if (task.name == 'preBuild') task.dependsOn bundleRustEngine
-}
+tasks.matching { it.name == 'preBuild' || it.name.startsWith('merge') && it.name.endsWith('Assets') }
+    .configureEach { dependsOn bundleRustEngine }
