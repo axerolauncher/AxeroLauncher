@@ -14,6 +14,7 @@ import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -51,12 +52,14 @@ import git.artdeell.mojo.rust.RustEditionActivity;
  * per mode and are stored separately.
  */
 public class AxeroHomeActivity extends Activity {
-    private static final int BG = 0xFF0B241A;
-    private static final int CARD = 0xCC143527;
-    private static final int ACCENT = 0xFF3E9B6E;
-    private static final int ACCENT_LIGHT = 0xFF57C98B;
-    private static final int TEXT = 0xFFF2F7F3;
-    private static final int MUTED = 0xFFA9CBB6;
+    // Zalith-inspired palette (own colors/assets, no copied code or art):
+    // deep blue background, translucent cards, sky-blue accent pills.
+    private static final int BG = 0xFF12222F;
+    private static final int CARD = 0xB82A3E4F;
+    private static final int ACCENT = 0xFF7FC4EE;
+    private static final int ACCENT_LIGHT = 0xFF7FC4EE;
+    private static final int TEXT = 0xFFF4F9FC;
+    private static final int MUTED = 0xFFB9D2E4;
 
     private LinearLayout mContent;
     private TextView mFpsRam;
@@ -70,20 +73,16 @@ public class AxeroHomeActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.HORIZONTAL);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        root.addView(sidebar(), new LinearLayout.LayoutParams(dp(190), -1));
-
-        LinearLayout right = new LinearLayout(this);
-        right.setOrientation(LinearLayout.VERTICAL);
-        right.setPadding(dp(14), dp(12), dp(14), dp(12));
-        right.addView(modeSwitch());
+        root.setPadding(dp(14), dp(12), dp(14), dp(12));
+        root.addView(topBar());
+        root.addView(modeSwitch());
         ScrollView scroll = new ScrollView(this);
         mContent = new LinearLayout(this);
         mContent.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(mContent);
-        right.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        root.addView(right, new LinearLayout.LayoutParams(0, -1, 1));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
         showHome();
         startFpsMeter();
@@ -98,7 +97,7 @@ public class AxeroHomeActivity extends Activity {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fill);
         drawable.setCornerRadius(dp(radiusDp));
-        drawable.setStroke(dp(1), 0x553E9B6E);
+        drawable.setStroke(dp(1), 0x557FC4EE);
         return drawable;
     }
 
@@ -125,38 +124,57 @@ public class AxeroHomeActivity extends Activity {
         return button;
     }
 
-    private View sidebar() {
-        LinearLayout side = new LinearLayout(this);
-        side.setOrientation(LinearLayout.VERTICAL);
-        side.setBackground(card(CARD, 22));
-        side.setPadding(dp(6), dp(16), dp(6), dp(12));
-        TextView logo = text("AXERO", 30, TEXT, true);
-        logo.setPadding(dp(16), 0, 0, 0);
-        side.addView(logo);
-        TextView sub = text("LAUNCHER", 13, ACCENT_LIGHT, true);
-        sub.setPadding(dp(16), 0, 0, dp(14));
-        side.addView(sub);
-
-        String[] items = {"Home", "Controls", "Hotspot", "TikTok LIVE", "Backup", "Settings"};
+    /** Zalith-style top navigation bar: AXERO + Home/Download/Versions/Multiplayer/Settings. */
+    private View topBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackground(card(CARD, 28));
+        bar.setPadding(dp(18), dp(8), dp(12), dp(8));
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logoMark = new ImageView(this);
+        logoMark.setImageResource(git.artdeell.mojo.R.drawable.axero_logo);
+        logoMark.setContentDescription("AxeroLauncher logo");
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(46), dp(46));
+        logoLp.setMargins(0, 0, dp(10), 0);
+        bar.addView(logoMark, logoLp);
+        TextView logo = text("AXERO", 26, TEXT, true);
+        bar.addView(logo, new LinearLayout.LayoutParams(dp(130), -2));
+        String[] items = {"Home", "Download", "Versions", "Multiplayer", "Settings"};
         for (String item : items) {
-            Button button = navButton(item);
+            Button button = new Button(this);
+            button.setText(item);
+            button.setTextSize(16);
+            button.setTypeface(Typeface.DEFAULT_BOLD);
+            button.setAllCaps(false);
+            boolean selected = item.equals(mPanel)
+                    || ("Multiplayer".equals(item) && "Hotspot".equals(mPanel));
+            button.setTextColor(selected ? 0xFF0B2436 : TEXT);
+            button.setBackground(card(selected ? ACCENT : 0x00000000, 22));
             button.setOnClickListener(v -> onNav(item));
-            side.addView(button);
+            bar.addView(button, new LinearLayout.LayoutParams(0, dp(48), 1));
         }
-        View spacer = new View(this);
-        side.addView(spacer, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView name = text("Stephen", 16, TEXT, true);
-        name.setPadding(dp(16), 0, 0, 0);
-        side.addView(name);
-        mFpsRam = text("FPS -- • RAM --", 12, MUTED, false);
-        mFpsRam.setPadding(dp(16), 0, 0, dp(4));
-        side.addView(mFpsRam);
-        return side;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 0, 0, dp(10));
+        bar.setLayoutParams(lp);
+        return bar;
     }
 
     private void onNav(String item) {
         mPanel = item;
         switch (item) {
+            case "Download":
+            case "Versions":
+                // Java versions/downloads live in Mojo flow; Rust is embedded.
+                if (AxeroMode.isRust(this)) {
+                    startActivity(new Intent(this, RustEditionActivity.class));
+                } else {
+                    startActivity(new Intent(this, LauncherActivity.class));
+                }
+                break;
+            case "Multiplayer":
+                mPanel = "Hotspot";
+                startActivity(new Intent(this, HotspotMultiplayerActivity.class));
+                break;
             case "Controls":
                 startActivity(new Intent(this, CustomControlsActivity.class));
                 break;
@@ -179,10 +197,7 @@ public class AxeroHomeActivity extends Activity {
     }
 
     private void recreateSidebarSelection() {
-        // Lightweight: rebuild only on navigation, no animations.
-        LinearLayout root = (LinearLayout) ((View) mContent.getParent().getParent()).getParent();
-        root.removeViewAt(0);
-        root.addView(sidebar(), 0, new LinearLayout.LayoutParams(dp(190), -1));
+        recreate();
     }
 
     private View modeSwitch() {
@@ -195,11 +210,12 @@ public class AxeroHomeActivity extends Activity {
         row.addView(mJavaMode, new LinearLayout.LayoutParams(0, dp(52), 1));
         row.addView(mRustMode, new LinearLayout.LayoutParams(0, dp(52), 1));
 
-        TextView preset = text("  Low-End ON\n  Preset: " + presetName(), 14, TEXT, true);
+        TextView preset = text("Stephen\nLow-End ON • Preset: " + presetName(), 14, TEXT, true);
         preset.setBackground(card(CARD, 20));
         preset.setPadding(dp(14), dp(6), dp(14), dp(6));
         preset.setOnClickListener(v -> cyclePreset());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(190), dp(64));
+        mFpsRam = preset;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(260), dp(64));
         lp.setMargins(dp(12), 0, 0, 0);
         row.addView(preset, lp);
         refreshModeButtons();
@@ -261,7 +277,7 @@ public class AxeroHomeActivity extends Activity {
         play.setText("▶  PLAY");
         play.setTextSize(30);
         play.setTypeface(Typeface.DEFAULT_BOLD);
-        play.setTextColor(0xFF06231A);
+        play.setTextColor(0xFF0B2436);
         play.setBackground(card(ACCENT_LIGHT, 26));
         play.setOnClickListener(v -> {
             if (AxeroMode.isRust(this)) {
@@ -283,6 +299,33 @@ public class AxeroHomeActivity extends Activity {
         setLp.setMargins(dp(12), 0, 0, 0);
         bottom.addView(settings, setLp);
         mContent.addView(bottom);
+
+        // Zalith-style shortcut cards row.
+        LinearLayout cards = new LinearLayout(this);
+        cards.setOrientation(LinearLayout.HORIZONTAL);
+        cards.setPadding(0, dp(12), 0, 0);
+        cards.addView(shortcutCard("Controls", "Mojo layout",
+                v -> startActivity(new Intent(this, CustomControlsActivity.class))));
+        cards.addView(shortcutCard("Hotspot", "LAN multiplayer",
+                v -> startActivity(new Intent(this, HotspotMultiplayerActivity.class))));
+        cards.addView(shortcutCard("TikTok LIVE", "background",
+                v -> startActivity(new Intent(this, TikTokLiveActivity.class))));
+        cards.addView(shortcutCard("Backup", "world zip", v -> backupWorlds()));
+        mContent.addView(cards);
+    }
+
+    private View shortcutCard(String title, String subtitle, View.OnClickListener listener) {
+        LinearLayout cardView = new LinearLayout(this);
+        cardView.setOrientation(LinearLayout.VERTICAL);
+        cardView.setBackground(card(CARD, 20));
+        cardView.setPadding(dp(18), dp(12), dp(18), dp(12));
+        cardView.addView(text(title, 19, TEXT, true));
+        cardView.addView(text(subtitle, 13, MUTED, false));
+        cardView.setOnClickListener(listener);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(76), 1);
+        lp.setMargins(0, 0, dp(10), 0);
+        cardView.setLayoutParams(lp);
+        return cardView;
     }
 
     private TextView chip(String label) {
@@ -303,6 +346,9 @@ public class AxeroHomeActivity extends Activity {
         title.setPadding(0, dp(12), 0, dp(8));
         mContent.addView(title);
 
+        TextView group = text("General", 15, MUTED, true);
+        group.setPadding(0, dp(6), 0, dp(2));
+        mContent.addView(group);
         addSettingRow("Preset", presetName(), v -> cyclePreset());
         if (rust) {
             addSettingRow("Render distance", AxeroMode.rustRenderDistance(this) + " chunks",
@@ -421,7 +467,7 @@ public class AxeroHomeActivity extends Activity {
                     mFrames = 0;
                     mFpsStart = frameTimeNanos;
                     if (mFpsRam != null) {
-                        mFpsRam.setText("FPS " + fps + " • RAM " + usedRamMb() + "MB");
+                        mFpsRam.setText("Stephen\nFPS " + fps + " • RAM " + usedRamMb() + "MB • Low-End ON");
                     }
                 }
                 if (!isFinishing()) Choreographer.getInstance().postFrameCallback(this);

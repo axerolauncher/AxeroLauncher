@@ -20,7 +20,7 @@ import androidx.annotation.RequiresApi;
  * references this class, and Rust Mode checks the API level before launch.
  */
 @RequiresApi(Build.VERSION_CODES.P)
-public class AxeroComponentFactory extends AppComponentFactory {
+public class AxeroComponentFactory extends androidx.core.app.CoreComponentFactory {
 
     private static boolean isEngineClass(String className) {
         return className != null && className.startsWith(RustEngineManager.ENGINE_PACKAGE + ".");

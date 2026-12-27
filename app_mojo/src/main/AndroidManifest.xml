@@ -47,7 +47,8 @@
         android:networkSecurityConfig="@xml/netconfig"
         android:enableOnBackInvokedCallback="false"
         android:appComponentFactory="git.artdeell.mojo.rust.AxeroComponentFactory"
-        tools:ignore="UnusedAttribute">
+        tools:ignore="UnusedAttribute"
+        tools:replace="android:appComponentFactory">
         <activity
             android:name=".MissingStorageActivity"
             android:exported="false" />
