@@ -176,6 +176,11 @@ android {
             useLegacyPackaging = true
         }
         pickFirst '**/libbytehook.so'
+        // Rust engine needs its own libc++_shared (bundled into jniLibs
+        // by bundleRustEngine); do not let a dependency's older copy win.
+        pickFirst '**/libc++_shared.so'
+        pickFirst '**/libstarling_java.so'
+        pickFirst '**/libstarling_javac.so'
     }
 
     buildFeatures {
