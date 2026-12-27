@@ -24,7 +24,6 @@ public final class AxeroMode {
     public static final String KEY_RUST_GRAPHICS = "rust_graphics"; // fast|fancy
     public static final String KEY_RUST_PERFORMANCE = "rust_performance"; // battery|balanced|performance
     public static final String KEY_RUST_CONTROLS_LAYOUT = "rust_controls_layout";
-    public static final String KEY_RUST_CONTROLS_OVERLAY = "rust_controls_overlay";
 
     private AxeroMode() {}
 
@@ -58,9 +57,5 @@ public final class AxeroMode {
 
     public static String rustControlsLayout(Context context) {
         return prefs(context).getString(KEY_RUST_CONTROLS_LAYOUT, "default");
-    }
-
-    public static boolean rustControlsOverlay(Context context) {
-        return prefs(context).getBoolean(KEY_RUST_CONTROLS_OVERLAY, true);
     }
 }

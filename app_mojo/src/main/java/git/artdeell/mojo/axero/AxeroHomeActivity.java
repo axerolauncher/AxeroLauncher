@@ -147,7 +147,7 @@ public class AxeroHomeActivity extends Activity {
         gear.setTextSize(24);
         gear.setTextColor(DARK_TEXT);
         gear.setBackground(card(ACCENT, 30));
-        gear.setContentDescription("Lahat ng settings");
+        gear.setContentDescription("All settings");
         gear.setOnClickListener(v -> showSettings());
         bar.addView(gear, new LinearLayout.LayoutParams(dp(60), dp(60)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -255,7 +255,7 @@ public class AxeroHomeActivity extends Activity {
         heroLp.setMargins(0, dp(12), 0, dp(10));
         hero.setLayoutParams(heroLp);
         hero.addView(text("Minecraft 26.3", 36, TEXT, true));
-        hero.addView(text(rust ? "Rust Edition — engine sa loob ng Axero"
+        hero.addView(text(rust ? "Rust Edition — engine inside Axero"
                 : "Java Edition — Mojo engine", 16, MUTED, false));
         mContent.addView(hero);
 
@@ -270,14 +270,14 @@ public class AxeroHomeActivity extends Activity {
         play.setBackground(card(ACCENT_LIGHT, 26));
         play.setOnClickListener(v -> {
             if (AxeroMode.isRust(this)) {
-                startActivity(new Intent(this, RustEditionActivity.class));
+                startActivity(RustEditionActivity.playIntent(this));
             } else {
                 startActivity(new Intent(this, LauncherActivity.class));
             }
         });
         bottom.addView(play, new LinearLayout.LayoutParams(dp(420), dp(88)));
         mContent.addView(bottom);
-        TextView hint = text("Pindutin ang ⚙ para sa lahat ng settings", 14, MUTED, false);
+        TextView hint = text("Tap ⚙ for all settings", 14, MUTED, false);
         hint.setPadding(0, dp(12), 0, 0);
         mContent.addView(hint);
     }
@@ -296,7 +296,7 @@ public class AxeroHomeActivity extends Activity {
         mPanel = "Settings";
         mContent.removeAllViews();
         boolean rust = AxeroMode.isRust(this);
-        TextView title = text("⚙ Lahat ng Settings — " + (rust ? "Rust" : "Java"), 26, TEXT, true);
+        TextView title = text("⚙ All Settings — " + (rust ? "Rust" : "Java"), 26, TEXT, true);
         title.setPadding(0, dp(12), 0, dp(8));
         mContent.addView(title);
 
@@ -335,7 +335,7 @@ public class AxeroHomeActivity extends Activity {
                 v -> startActivity(new Intent(this, TikTokLiveActivity.class)));
         addSettingRow("Backup", "world zip", v -> backupWorlds());
         addSettingRow("Check for updates", "GitHub", v -> checkForUpdate(true));
-        addSettingRow("← Balik sa main", "", v -> showHome());
+        addSettingRow("← Back to main", "", v -> showHome());
     }
 
     private void addSettingRow(String label, String value, View.OnClickListener listener) {
@@ -447,7 +447,7 @@ public class AxeroHomeActivity extends Activity {
 
     /** Zip Java + Rust world folders into Downloads/AxeroBackups. */
     private void backupWorlds() {
-        Toast.makeText(this, "Nagba-backup ng worlds…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Backing up worlds…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             String result;
             try {
@@ -471,7 +471,7 @@ public class AxeroHomeActivity extends Activity {
                 }
                 result = count > 0
                         ? "Backup saved: " + zip.getAbsolutePath() + " (" + count + " files)"
-                        : "Walang world files na nakita pa";
+                        : "No world files found yet";
                 if (count == 0) //noinspection ResultOfMethodCallIgnored
                     zip.delete();
             } catch (Exception e) {
@@ -540,7 +540,7 @@ public class AxeroHomeActivity extends Activity {
                 conn.setRequestProperty("Accept", "application/vnd.github+json");
                 if (conn.getResponseCode() != 200) {
                     if (manual) runOnUiThread(() -> Toast.makeText(this,
-                            "Walang release pa / hindi ma-check ang update",
+                            "No release yet / could not check for updates",
                             Toast.LENGTH_LONG).show());
                     return;
                 }
@@ -559,8 +559,8 @@ public class AxeroHomeActivity extends Activity {
                 if (newer || manual) {
                     runOnUiThread(() -> {
                         Toast.makeText(this, newer
-                                ? "May bagong AxeroLauncher: " + tag
-                                : "Updated ka na (" + tag + ")", Toast.LENGTH_LONG).show();
+                                ? "New AxeroLauncher available: " + tag
+                                : "You are up to date (" + tag + ")", Toast.LENGTH_LONG).show();
                         if (newer && !url.isEmpty()) {
                             try {
                                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
@@ -570,7 +570,7 @@ public class AxeroHomeActivity extends Activity {
                 }
             } catch (Exception e) {
                 if (manual) runOnUiThread(() -> Toast.makeText(this,
-                        "Hindi ma-check ang update: " + e.getMessage(),
+                        "Could not check for updates: " + e.getMessage(),
                         Toast.LENGTH_LONG).show());
             }
         }, "axero-update-check").start();

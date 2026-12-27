@@ -35,16 +35,16 @@ public class AxeroSafeActivity extends Activity {
         root.addView(text("Safe mode • " + Build.MANUFACTURER + " " + Build.MODEL
                 + " • Android " + Build.VERSION.RELEASE, 15, 0xFFB7E4C7, false));
 
-        root.addView(button("▶  Buksan ang AxeroLauncher", v -> open(
+        root.addView(button("▶  Open AxeroLauncher", v -> open(
                 "git.artdeell.mojo.TestStorageActivity")));
-        root.addView(button("☕  Mojo Java Mode lang", v -> open(
+        root.addView(button("☕  Mojo Java Mode only", v -> open(
                 "git.artdeell.mojo.LauncherActivity")));
-        root.addView(button("⚙  Tingnan ang crash log", v -> showLog(root)));
-        root.addView(button("📤  I-share ang crash log", v -> shareLog()));
+        root.addView(button("⚙  View crash log", v -> showLog(root)));
+        root.addView(button("📤  Share crash log", v -> shareLog()));
 
-        TextView note = text("Kung mag-force stop, buksan ulit ito at pindutin "
-                + "ang crash log, tapos i-send kay Muse ang nakasulat. "
-                + "Naka-save din ito sa Downloads/AxeroCrash.txt.",
+        TextView note = text("If it force-stops, open this again, tap the crash log, "
+                + "and send what it says to Muse. "
+                + "It is also saved to Downloads/AxeroCrash.txt.",
                 14, 0xFFB7E4C7, false);
         root.addView(note);
 
@@ -60,7 +60,7 @@ public class AxeroSafeActivity extends Activity {
             startActivity(intent);
         } catch (Throwable t) {
             AxeroCrashLogger.write(this, t);
-            Toast.makeText(this, "Hindi mabuksan: " + t, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Could not open: " + t, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -76,7 +76,7 @@ public class AxeroSafeActivity extends Activity {
         send.setType("text/plain");
         send.putExtra(Intent.EXTRA_SUBJECT, "AxeroLauncher crash log");
         send.putExtra(Intent.EXTRA_TEXT, AxeroCrashLogger.readLatest(this));
-        startActivity(Intent.createChooser(send, "I-share ang crash log"));
+        startActivity(Intent.createChooser(send, "Share crash log"));
     }
 
     private Button button(String label, View.OnClickListener listener) {

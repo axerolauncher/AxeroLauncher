@@ -93,7 +93,7 @@ public class MainMenuFragment extends Fragment {
 
         mPlayButton.setOnClickListener(v -> {
             if (AxeroMode.isRust(requireContext())) {
-                startActivity(new Intent(requireContext(), RustEditionActivity.class));
+                startActivity(RustEditionActivity.playIntent(requireContext()));
             } else {
                 ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
             }

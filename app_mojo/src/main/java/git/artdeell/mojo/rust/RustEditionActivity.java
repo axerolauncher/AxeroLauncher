@@ -1,47 +1,46 @@
 package git.artdeell.mojo.rust;
 
-import android.app.Activity;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
-import android.widget.SeekBar;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
+import androidx.fragment.app.FragmentActivity;
+
 import java.util.Locale;
 
-import git.artdeell.mojo.CustomControlsActivity;
-import git.artdeell.mojo.Tools;
-
 /**
- * Rust Mode settings + play, in MojoLauncher style.
+ * Rust Mode play + settings.
+ *
+ * PLAY (EXTRA_AUTOPLAY) downloads/prepares the engine and launches the
+ * game immediately — it does not open Rust settings first. No overlay /
+ * display-over-other-apps permission is ever requested.
  *
  * The Rust engine (Starling, Android port of Horizon: Minecraft: Java
  * Edition 26.3 rewritten in Rust) is embedded in AxeroLauncher and runs
  * in Axero's own process - no separate app is installed or opened.
- * Rust settings here are stored separately from Java Mode (Mojo) settings.
- * Custom controls are MojoLauncher layouts (controlmap/*.json, importable
- * from MojoLauncher), drawn over the Rust game by RustControlsOverlayService.
  *
  * Required Notice: Copyright The Starling contributors
  * (https://github.com/starling-client/starling)
  */
-public class RustEditionActivity extends Activity {
+public class RustEditionActivity extends FragmentActivity {
+    public static final String EXTRA_AUTOPLAY = "axero_rust_autoplay";
+
+    /** Intent that downloads/prepares and plays right away. */
+    public static Intent playIntent(Context context) {
+        Intent intent = new Intent(context, RustEditionActivity.class);
+        intent.putExtra(EXTRA_AUTOPLAY, true);
+        return intent;
+    }
+
     private TextView mStatus;
     private ProgressBar mProgress;
     private Button mPlayButton;
@@ -51,90 +50,30 @@ public class RustEditionActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         AxeroMode.setMode(this, AxeroMode.MODE_RUST);
-        SharedPreferences prefs = AxeroMode.prefs(this);
+        boolean autoplay = getIntent().getBooleanExtra(EXTRA_AUTOPLAY, false);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0A1F16); // Emerald Night dark green, white text readable
+        root.setBackgroundColor(0xFF0A1F16);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         root.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(this);
         title.setTextColor(0xFFFFFFFF);
         title.setShadowLayer(3f, 0f, 1f, 0xAA000000);
-        title.setText("Rust Mode — Minecraft 26.3");
+        title.setText(autoplay ? "Rust Mode — downloading / preparing…"
+                : "Rust Mode — Minecraft 26.3");
         title.setTextSize(20);
         root.addView(title);
 
-        TextView about = new TextView(this);
-        about.setTextColor(0xFFB7E4C7);
-        about.setText("Ang Rust engine ay nasa loob mismo ng AxeroLauncher — walang ibang "
-                + "app na i-install o bubuksan. Based on Starling "
-                + "(github.com/starling-client/starling), free and open source. "
-                + "Kailangan mo ng sarili mong Microsoft account na may Minecraft: "
-                + "Java Edition; walang Mojang files na kasama.");
-        root.addView(about);
-
-        final TextView renderLabel = new TextView(this);
-        renderLabel.setTextColor(0xFFFFFFFF);
-        int render = AxeroMode.rustRenderDistance(this);
-        renderLabel.setText("Render distance: " + render + " chunks");
-        root.addView(renderLabel);
-        SeekBar renderBar = new SeekBar(this);
-        renderBar.setMax(12);
-        renderBar.setProgress(Math.max(2, Math.min(12, render)));
-        renderBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
-                int chunks = Math.max(2, value);
-                renderLabel.setText("Render distance: " + chunks + " chunks");
-                prefs.edit().putInt(AxeroMode.KEY_RUST_RENDER_DISTANCE, chunks).apply();
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) {}
-            @Override public void onStopTrackingTouch(SeekBar bar) {}
-        });
-        root.addView(renderBar);
-
-        root.addView(label("Graphics"));
-        Spinner graphics = spinner(new String[]{"fast", "fancy"}, AxeroMode.rustGraphics(this));
-        graphics.setOnItemSelectedListener(new SimpleItemSelected() {
-            @Override void onSelected(String value) {
-                prefs.edit().putString(AxeroMode.KEY_RUST_GRAPHICS, value).apply();
-            }
-        });
-        root.addView(graphics);
-
-        root.addView(label("Performance"));
-        Spinner performance = spinner(new String[]{"battery", "balanced", "performance"},
-                AxeroMode.rustPerformance(this));
-        performance.setOnItemSelectedListener(new SimpleItemSelected() {
-            @Override void onSelected(String value) {
-                prefs.edit().putString(AxeroMode.KEY_RUST_PERFORMANCE, value).apply();
-            }
-        });
-        root.addView(performance);
-
-        root.addView(label("Custom controls (MojoLauncher layout)"));
-        Spinner controls = spinner(controlLayouts(), AxeroMode.rustControlsLayout(this));
-        controls.setOnItemSelectedListener(new SimpleItemSelected() {
-            @Override void onSelected(String value) {
-                prefs.edit().putString(AxeroMode.KEY_RUST_CONTROLS_LAYOUT, value).apply();
-            }
-        });
-        root.addView(controls);
-
-        CheckBox overlay = new CheckBox(this);
-        overlay.setTextColor(0xFFFFFFFF);
-        overlay.setText("Ipakita ang Mojo controls sa ibabaw ng Rust game");
-        overlay.setChecked(AxeroMode.rustControlsOverlay(this));
-        overlay.setOnCheckedChangeListener((view, checked) ->
-                prefs.edit().putBoolean(AxeroMode.KEY_RUST_CONTROLS_OVERLAY, checked).apply());
-        root.addView(overlay);
-
-        Button editControls = new Button(this);
-        editControls.setText("Edit / import custom controls (Mojo)");
-        editControls.setOnClickListener(v ->
-                startActivity(new Intent(this, CustomControlsActivity.class)));
-        root.addView(editControls);
+        if (!autoplay) {
+            FrameLayout frame = new FrameLayout(this);
+            frame.setId(0x52555354); // "RUST"
+            root.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
+            getSupportFragmentManager().beginTransaction()
+                    .replace(frame.getId(), new RustSettingsFragment())
+                    .commitNowAllowingStateLoss();
+        }
 
         mStatus = new TextView(this);
         mStatus.setTextColor(0xFFB7E4C7);
@@ -149,55 +88,10 @@ public class RustEditionActivity extends Activity {
         mPlayButton.setOnClickListener(v -> prepareAndPlay());
         root.addView(mPlayButton);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(root, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        setContentView(scroll);
+        setContentView(root, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         updateStatus();
-    }
-
-    private TextView label(String text) {
-        TextView view = new TextView(this);
-        view.setTextColor(0xFFFFFFFF);
-        view.setText(text);
-        return view;
-    }
-
-    private Spinner spinner(String[] values, String selected) {
-        Spinner spinner = new Spinner(this);
-        spinner.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, values));
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(selected)) spinner.setSelection(i);
-        }
-        return spinner;
-    }
-
-    private abstract static class SimpleItemSelected
-            implements android.widget.AdapterView.OnItemSelectedListener {
-        abstract void onSelected(String value);
-        @Override
-        public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view,
-                                   int position, long id) {
-            onSelected(String.valueOf(parent.getItemAtPosition(position)));
-        }
-        @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
-    }
-
-    private String[] controlLayouts() {
-        List<String> names = new ArrayList<>();
-        names.add("default");
-        try {
-            File dir = new File(Tools.CTRLMAP_PATH);
-            File[] files = dir.listFiles((d, name) -> name.endsWith(".json"));
-            if (files != null) {
-                for (File file : files) {
-                    String name = file.getName().replace(".json", "");
-                    if (!names.contains(name)) names.add(name);
-                }
-            }
-        } catch (Exception ignored) {}
-        return names.toArray(new String[0]);
+        if (autoplay) prepareAndPlay();
     }
 
     private void updateStatus() {
@@ -215,8 +109,8 @@ public class RustEditionActivity extends Activity {
         }
         mStatus.setText("Engine: Starling v" + RustEngineManager.ENGINE_VERSION
                 + " (" + abi + ") — " + state
-                + "\nKailangan: Android 8+ (9+ para sa embedded launch) at Vulkan GPU. "
-                + "Unang bukas, maghahanda ang game ng files (~2 GB free space, Wi-Fi).");
+                + "\nNeeds Android 9+ and a Vulkan GPU. First start prepares game "
+                + "files (~2 GB free space, Wi-Fi recommended).");
     }
 
     private void prepareAndPlay() {
@@ -226,15 +120,7 @@ public class RustEditionActivity extends Activity {
                     Toast.LENGTH_LONG).show();
             return;
         }
-        if (AxeroMode.rustControlsOverlay(this) && !RustControlsOverlayService.canDraw(this)) {
-            Toast.makeText(this, "Payagan ang overlay para sa Mojo controls, tapos PLAY ulit",
-                    Toast.LENGTH_LONG).show();
-            try {
-                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:" + getPackageName())));
-            } catch (Exception ignored) {}
-            return;
-        }
+        // No overlay permission check: PLAY never blocks on it.
         mPreparing = true;
         mPlayButton.setEnabled(false);
         mProgress.setVisibility(ProgressBar.VISIBLE);
@@ -251,7 +137,7 @@ public class RustEditionActivity extends Activity {
                     mPreparing = false;
                     mPlayButton.setEnabled(true);
                     mProgress.setVisibility(ProgressBar.GONE);
-                    mStatus.setText("Hindi naihanda ang Rust engine: " + e.getMessage());
+                    mStatus.setText("Could not prepare the Rust engine: " + e.getMessage());
                 });
             }
         }, "axero-rust-prepare").start();
@@ -273,18 +159,13 @@ public class RustEditionActivity extends Activity {
         mPreparing = false;
         mPlayButton.setEnabled(true);
         mProgress.setVisibility(ProgressBar.GONE);
-        if (AxeroMode.rustControlsOverlay(this)) {
-            try {
-                startService(new Intent(this, RustControlsOverlayService.class));
-            } catch (Exception ignored) {}
-        }
         Intent game = new Intent();
         game.setComponent(new ComponentName(this, RustEngineManager.GAME_ACTIVITY));
         game.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(game);
         } catch (Exception e) {
-            mStatus.setText("Hindi nabuksan ang Rust game: " + e.getMessage());
+            mStatus.setText("Could not open the Rust game: " + e.getMessage());
         }
     }
 }

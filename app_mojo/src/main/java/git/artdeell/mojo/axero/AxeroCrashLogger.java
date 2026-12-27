@@ -74,6 +74,6 @@ public final class AxeroCrashLogger {
                 }
             } catch (Throwable ignored) {}
         }
-        return "Walang crash log pa.";
+        return "No crash log yet.";
     }
 }
