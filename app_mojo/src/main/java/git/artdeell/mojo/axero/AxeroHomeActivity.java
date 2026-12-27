@@ -54,15 +54,15 @@ import git.artdeell.mojo.rust.RustEditionActivity;
 public class AxeroHomeActivity extends Activity {
     // Zalith-inspired palette (own colors/assets, no copied code or art):
     // deep blue background, translucent cards, sky-blue accent pills.
-    // Sakura Pink: dark plum background (white text readable), pink
+    // Emerald Night: dark green background (white text readable), pink
     // buttons always carry DARK text. Never white letters on pink.
-    private static final int BG = 0xFF24101C;
-    private static final int CARD = 0xE63A1B2E;
-    private static final int ACCENT = 0xFFF59BC0;
-    private static final int ACCENT_LIGHT = 0xFFF59BC0;
+    private static final int BG = 0xFF0A1F16;
+    private static final int CARD = 0xE6123324;
+    private static final int ACCENT = 0xFF4ADE80;
+    private static final int ACCENT_LIGHT = 0xFF4ADE80;
     private static final int TEXT = 0xFFFFFFFF;
-    private static final int MUTED = 0xFFF3C6D8;
-    private static final int DARK_TEXT = 0xFF2A0E1E;
+    private static final int MUTED = 0xFFB7E4C7;
+    private static final int DARK_TEXT = 0xFF06231A;
 
     private LinearLayout mContent;
     private TextView mFpsRam;
@@ -100,7 +100,7 @@ public class AxeroHomeActivity extends Activity {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fill);
         drawable.setCornerRadius(dp(radiusDp));
-        drawable.setStroke(dp(1), 0x66F59BC0);
+        drawable.setStroke(dp(1), 0x664ADE80);
         return drawable;
     }
 

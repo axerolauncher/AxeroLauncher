@@ -55,7 +55,7 @@ public class RustEditionActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF24101C); // Sakura dark plum, white text readable
+        root.setBackgroundColor(0xFF0A1F16); // Emerald Night dark green, white text readable
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         root.setPadding(pad, pad, pad, pad);
 
@@ -67,7 +67,7 @@ public class RustEditionActivity extends Activity {
         root.addView(title);
 
         TextView about = new TextView(this);
-        about.setTextColor(0xFFF3C6D8);
+        about.setTextColor(0xFFB7E4C7);
         about.setText("Ang Rust engine ay nasa loob mismo ng AxeroLauncher — walang ibang "
                 + "app na i-install o bubuksan. Based on Starling "
                 + "(github.com/starling-client/starling), free and open source. "
@@ -137,7 +137,7 @@ public class RustEditionActivity extends Activity {
         root.addView(editControls);
 
         mStatus = new TextView(this);
-        mStatus.setTextColor(0xFFF3C6D8);
+        mStatus.setTextColor(0xFFB7E4C7);
         root.addView(mStatus);
         mProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         mProgress.setMax(100);
