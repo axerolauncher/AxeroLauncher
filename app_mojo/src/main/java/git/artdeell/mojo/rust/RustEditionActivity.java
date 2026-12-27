@@ -133,6 +133,17 @@ public class RustEditionActivity extends FragmentActivity {
         // Write the engine's graphics choice (OpenGL ES 3.2 default for
         // PowerVR) before download/launch so there is no black screen.
         RustGraphicsConfig.apply(this, api);
+        // Pre-create profile + offline account so PLAY goes straight
+        // to the game instead of a second launcher/setup screen.
+        RustDirectLaunch.prepareProfile(this);
+        if (!RustDirectLaunch.isGamePrepared(this)) {
+            mStatus.setText("First Rust start only: the engine downloads "
+                    + "the Minecraft 26.3 game files (~2 GB free, Wi-Fi "
+                    + "recommended) inside the game screen and prepares "
+                    + "them once. After that, PLAY opens the game directly. "
+                    + "Offline profile \"Player\" is ready; Microsoft "
+                    + "sign-in is optional, only for most servers.");
+        }
         // No overlay permission check: PLAY never blocks on it.
         mPreparing = true;
         mPlayButton.setEnabled(false);
@@ -181,6 +192,7 @@ public class RustEditionActivity extends FragmentActivity {
         Intent game = new Intent();
         game.setComponent(new ComponentName(this, RustEngineManager.GAME_ACTIVITY));
         game.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        RustDirectLaunch.addExtras(this, game);
         try {
             startActivity(game);
         } catch (Exception e) {

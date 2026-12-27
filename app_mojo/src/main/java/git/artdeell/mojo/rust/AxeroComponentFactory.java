@@ -30,6 +30,11 @@ public class AxeroComponentFactory extends AppComponentFactory {
     public Activity instantiateActivity(ClassLoader cl, String className, Intent intent)
             throws InstantiationException, IllegalAccessException, ClassNotFoundException {
         if (isEngineClass(className)) {
+            // Direct launch: set engine flags in this (:rust_game)
+            // process before the activity loads its native library.
+            try {
+                RustDirectLaunch.applyEnvironment(currentApplicationContext());
+            } catch (Throwable ignored) {}
             ClassLoader engine = RustEngineManager.classLoader(
                     currentApplicationContext());
             try { return (Activity) engine.loadClass(className).newInstance(); } catch (Throwable t) { throw new ClassNotFoundException(className, t); }
