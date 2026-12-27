@@ -1,297 +1,270 @@
 package git.artdeell.mojo.rust;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.core.content.FileProvider;
-
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
+import git.artdeell.mojo.CustomControlsActivity;
+import git.artdeell.mojo.Tools;
+
 /**
- * Rust Edition 26.3 entry point.
+ * Rust Mode settings + play, in MojoLauncher style.
  *
- * The engine is Starling, the Android port of Horizon (Minecraft: Java Edition
- * 26.3 rewritten in Rust). AxeroLauncher does not bundle or modify the engine:
- * it downloads the pinned, unmodified APK from the official Starling GitHub
- * release, verifies its SHA-256, hands it to Android's installer, and can
- * launch the installed app. No Mojang files are included; the user signs in
- * inside Starling with their own Microsoft account that owns Java Edition.
+ * The Rust engine (Starling, Android port of Horizon: Minecraft: Java
+ * Edition 26.3 rewritten in Rust) is embedded in AxeroLauncher and runs
+ * in Axero's own process - no separate app is installed or opened.
+ * Rust settings here are stored separately from Java Mode (Mojo) settings.
+ * Custom controls are MojoLauncher layouts (controlmap/*.json, importable
+ * from MojoLauncher), drawn over the Rust game by RustControlsOverlayService.
+ *
+ * Required Notice: Copyright The Starling contributors
+ * (https://github.com/starling-client/starling)
  */
 public class RustEditionActivity extends Activity {
-    private static final String STARLING_PACKAGE = "io.github.juanluci.starling";
-    private static final String STARLING_VERSION = "0.9.3";
-    private static final String RELEASES_URL = "https://github.com/starling-client/starling/releases/tag/v0.9.3";
-
     private TextView mStatus;
     private ProgressBar mProgress;
-    private Button mDownloadButton;
-    private Button mOpenButton;
-    private volatile boolean mDownloading;
-
-    private static class EngineBuild {
-        final String abi;
-        final String fileName;
-        final long sizeBytes;
-        final String sha256;
-        EngineBuild(String abi, long sizeBytes, String sha256) {
-            this.abi = abi;
-            this.fileName = "starling-" + STARLING_VERSION + "-" + abi + ".apk";
-            this.sizeBytes = sizeBytes;
-            this.sha256 = sha256;
-        }
-        String url() {
-            return "https://github.com/starling-client/starling/releases/download/v"
-                    + STARLING_VERSION + "/" + fileName;
-        }
-    }
-
-    // Pinned official Starling v0.9.3 release assets (GitHub release digests, 2026-12-17).
-    private static EngineBuild pickBuild() {
-        for (String abi : Build.SUPPORTED_ABIS) {
-            switch (abi) {
-                case "arm64-v8a":
-                    return new EngineBuild(abi, 95218417L,
-                            "e0c75d72345c82e03b412dd7cb60d5faee79915ddc4b6b6e08260ec544df6cb8");
-                case "armeabi-v7a":
-                    return new EngineBuild(abi, 55867308L,
-                            "45e5f3be5c1b44854056e193f34caab0af9210ddea644e2e49a122c084afcfc8");
-                case "x86_64":
-                    return new EngineBuild(abi, 66770840L,
-                            "0838cbb7bebfa9ac2ea23cf5480c2e3b083958526297773cf0ff34e88cba85d2");
-                case "x86":
-                    return new EngineBuild(abi, 72185740L,
-                            "f8414189736a3d11454f6d8ff1af592daf474cc793d3eccbdab0068bf74a9cdd");
-                default:
-                    break;
-            }
-        }
-        return null;
-    }
+    private Button mPlayButton;
+    private volatile boolean mPreparing;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        AxeroMode.setMode(this, AxeroMode.MODE_RUST);
+        SharedPreferences prefs = AxeroMode.prefs(this);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
         root.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(this);
-        title.setText("Minecraft Rust Edition 26.3");
-        title.setTextSize(22);
+        title.setText("Rust Mode — Minecraft 26.3");
+        title.setTextSize(20);
         root.addView(title);
 
-        TextView info = new TextView(this);
-        info.setText("Engine: Starling v" + STARLING_VERSION
-                + ", the Android port of Horizon (Java Edition 26.3 rewritten in Rust, no JVM).\n\n"
-                + "AxeroLauncher downloads the unmodified engine APK from the official "
-                + "starling-client/starling GitHub release and checks its SHA-256 before "
-                + "Android installs it. Nothing is bundled in AxeroLauncher.\n\n"
-                + "You need your own Microsoft account that owns Minecraft: Java Edition. "
-                + "Starling fetches and prepares the game files from Mojang on first start "
-                + "(about 2 GB free space; slower phones take longer).\n\n"
-                + "Low-end note: a 32-bit (armeabi-v7a) build exists, but Starling needs "
-                + "Android 8+ and a Vulkan-capable GPU driver. Very old phones without "
-                + "Vulkan cannot run it, even if the APK installs.");
-        root.addView(info);
+        TextView about = new TextView(this);
+        about.setText("Ang Rust engine ay nasa loob mismo ng AxeroLauncher — walang ibang "
+                + "app na i-install o bubuksan. Based on Starling "
+                + "(github.com/starling-client/starling), free and open source. "
+                + "Kailangan mo ng sarili mong Microsoft account na may Minecraft: "
+                + "Java Edition; walang Mojang files na kasama.");
+        root.addView(about);
+
+        final TextView renderLabel = new TextView(this);
+        int render = AxeroMode.rustRenderDistance(this);
+        renderLabel.setText("Render distance: " + render + " chunks");
+        root.addView(renderLabel);
+        SeekBar renderBar = new SeekBar(this);
+        renderBar.setMax(12);
+        renderBar.setProgress(Math.max(2, Math.min(12, render)));
+        renderBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                int chunks = Math.max(2, value);
+                renderLabel.setText("Render distance: " + chunks + " chunks");
+                prefs.edit().putInt(AxeroMode.KEY_RUST_RENDER_DISTANCE, chunks).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        root.addView(renderBar);
+
+        root.addView(label("Graphics"));
+        Spinner graphics = spinner(new String[]{"fast", "fancy"}, AxeroMode.rustGraphics(this));
+        graphics.setOnItemSelectedListener(new SimpleItemSelected() {
+            @Override void onSelected(String value) {
+                prefs.edit().putString(AxeroMode.KEY_RUST_GRAPHICS, value).apply();
+            }
+        });
+        root.addView(graphics);
+
+        root.addView(label("Performance"));
+        Spinner performance = spinner(new String[]{"battery", "balanced", "performance"},
+                AxeroMode.rustPerformance(this));
+        performance.setOnItemSelectedListener(new SimpleItemSelected() {
+            @Override void onSelected(String value) {
+                prefs.edit().putString(AxeroMode.KEY_RUST_PERFORMANCE, value).apply();
+            }
+        });
+        root.addView(performance);
+
+        root.addView(label("Custom controls (MojoLauncher layout)"));
+        Spinner controls = spinner(controlLayouts(), AxeroMode.rustControlsLayout(this));
+        controls.setOnItemSelectedListener(new SimpleItemSelected() {
+            @Override void onSelected(String value) {
+                prefs.edit().putString(AxeroMode.KEY_RUST_CONTROLS_LAYOUT, value).apply();
+            }
+        });
+        root.addView(controls);
+
+        CheckBox overlay = new CheckBox(this);
+        overlay.setText("Ipakita ang Mojo controls sa ibabaw ng Rust game");
+        overlay.setChecked(AxeroMode.rustControlsOverlay(this));
+        overlay.setOnCheckedChangeListener((view, checked) ->
+                prefs.edit().putBoolean(AxeroMode.KEY_RUST_CONTROLS_OVERLAY, checked).apply());
+        root.addView(overlay);
+
+        Button editControls = new Button(this);
+        editControls.setText("Edit / import custom controls (Mojo)");
+        editControls.setOnClickListener(v ->
+                startActivity(new Intent(this, CustomControlsActivity.class)));
+        root.addView(editControls);
 
         mStatus = new TextView(this);
-        mStatus.setPadding(0, pad, 0, pad);
         root.addView(mStatus);
-
         mProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         mProgress.setMax(100);
         mProgress.setVisibility(ProgressBar.GONE);
         root.addView(mProgress);
 
-        mDownloadButton = new Button(this);
-        mDownloadButton.setOnClickListener(v -> startDownload());
-        root.addView(mDownloadButton);
-
-        mOpenButton = new Button(this);
-        mOpenButton.setText("Open Rust Edition");
-        mOpenButton.setOnClickListener(v -> openEngine());
-        root.addView(mOpenButton);
-
-        Button releasesButton = new Button(this);
-        releasesButton.setText("Official Starling releases (credits & license)");
-        releasesButton.setOnClickListener(v ->
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_URL))));
-        root.addView(releasesButton);
+        mPlayButton = new Button(this);
+        mPlayButton.setText("PLAY RUST EDITION");
+        mPlayButton.setOnClickListener(v -> prepareAndPlay());
+        root.addView(mPlayButton);
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(scroll);
-        refreshState();
+        updateStatus();
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        refreshState();
+    private TextView label(String text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        return view;
     }
 
-    private String installedVersion() {
+    private Spinner spinner(String[] values, String selected) {
+        Spinner spinner = new Spinner(this);
+        spinner.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, values));
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(selected)) spinner.setSelection(i);
+        }
+        return spinner;
+    }
+
+    private abstract static class SimpleItemSelected
+            implements android.widget.AdapterView.OnItemSelectedListener {
+        abstract void onSelected(String value);
+        @Override
+        public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view,
+                                   int position, long id) {
+            onSelected(String.valueOf(parent.getItemAtPosition(position)));
+        }
+        @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+    }
+
+    private String[] controlLayouts() {
+        List<String> names = new ArrayList<>();
+        names.add("default");
         try {
-            PackageInfo info = getPackageManager().getPackageInfo(STARLING_PACKAGE, 0);
-            return info.versionName != null ? info.versionName : "?";
-        } catch (PackageManager.NameNotFoundException e) {
-            return null;
-        }
+            File dir = new File(Tools.CTRLMAP_PATH);
+            File[] files = dir.listFiles((d, name) -> name.endsWith(".json"));
+            if (files != null) {
+                for (File file : files) {
+                    String name = file.getName().replace(".json", "");
+                    if (!names.contains(name)) names.add(name);
+                }
+            }
+        } catch (Exception ignored) {}
+        return names.toArray(new String[0]);
     }
 
-    private void refreshState() {
-        if (mStatus == null || mDownloading) return;
-        EngineBuild build = pickBuild();
-        String installed = installedVersion();
-        if (build == null) {
-            mStatus.setText("No Starling build for this CPU (" + Build.SUPPORTED_ABIS[0] + ").");
-            mDownloadButton.setEnabled(false);
+    private void updateStatus() {
+        RustEngineManager.EngineBuild build = RustEngineManager.pickBuild();
+        String abi = build == null ? "unsupported CPU" : build.abi;
+        String state;
+        if (RustEngineManager.isReady(this)) {
+            state = "ready inside Axero";
+        } else if (RustEngineManager.isBundled(this)) {
+            state = "bundled in this APK, first play prepares it";
         } else {
-            mStatus.setText("This phone: " + build.abi + " · engine download "
-                    + String.format(Locale.US, "%.1f MB", build.sizeBytes / 1048576.0)
-                    + (installed != null
-                            ? "\nInstalled: Starling " + installed
-                            : "\nNot installed yet."));
-            mDownloadButton.setEnabled(true);
-            mDownloadButton.setText(installed != null
-                    ? "Re-download / update engine v" + STARLING_VERSION
-                    : "Download & install engine v" + STARLING_VERSION);
+            state = "first play downloads it into Axero storage ("
+                    + (build == null ? "?" : String.format(Locale.US, "%.0f MB", build.sizeBytes / 1e6))
+                    + "), no separate app";
         }
-        mOpenButton.setEnabled(installed != null);
+        mStatus.setText("Engine: Starling v" + RustEngineManager.ENGINE_VERSION
+                + " (" + abi + ") — " + state
+                + "\nKailangan: Android 8+ (9+ para sa embedded launch) at Vulkan GPU. "
+                + "Unang bukas, maghahanda ang game ng files (~2 GB free space, Wi-Fi).");
     }
 
-    private void openEngine() {
-        Intent intent = getPackageManager().getLaunchIntentForPackage(STARLING_PACKAGE);
-        if (intent == null) {
-            Toast.makeText(this, "Rust Edition is not installed yet.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        startActivity(intent);
-    }
-
-    private void startDownload() {
-        final EngineBuild build = pickBuild();
-        if (build == null || mDownloading) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && !getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(this,
-                    "Allow AxeroLauncher to install apps, then tap download again.",
+    private void prepareAndPlay() {
+        if (mPreparing) return;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            Toast.makeText(this, "Rust Mode needs Android 9+ for the embedded engine",
                     Toast.LENGTH_LONG).show();
-            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:" + getPackageName())));
             return;
         }
-        mDownloading = true;
-        mDownloadButton.setEnabled(false);
+        if (AxeroMode.rustControlsOverlay(this) && !RustControlsOverlayService.canDraw(this)) {
+            Toast.makeText(this, "Payagan ang overlay para sa Mojo controls, tapos PLAY ulit",
+                    Toast.LENGTH_LONG).show();
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) {}
+            return;
+        }
+        mPreparing = true;
+        mPlayButton.setEnabled(false);
         mProgress.setVisibility(ProgressBar.VISIBLE);
-        mProgress.setProgress(0);
         new Thread(() -> {
             try {
-                File dir = new File(getCacheDir(), "rust-edition");
-                if (!dir.exists() && !dir.mkdirs()) throw new Exception("Cannot create cache folder");
-                File apk = new File(dir, build.fileName);
-                download(build, apk);
-                String actual = sha256(apk);
-                if (!build.sha256.equalsIgnoreCase(actual)) {
-                    //noinspection ResultOfMethodCallIgnored
-                    apk.delete();
-                    throw new Exception("SHA-256 mismatch, download discarded.");
-                }
-                runOnUiThread(() -> {
-                    mDownloading = false;
-                    mProgress.setVisibility(ProgressBar.GONE);
-                    mStatus.setText("Download verified. Opening Android installer…");
-                    install(apk);
-                    refreshState();
-                });
+                RustEngineManager.ensureEngine(this, (message, percent) ->
+                        runOnUiThread(() -> {
+                            mStatus.setText(message);
+                            mProgress.setProgress(percent);
+                        }));
+                runOnUiThread(this::launchRustGame);
             } catch (Exception e) {
                 runOnUiThread(() -> {
-                    mDownloading = false;
+                    mPreparing = false;
+                    mPlayButton.setEnabled(true);
                     mProgress.setVisibility(ProgressBar.GONE);
-                    mStatus.setText("Download failed: " + e.getMessage()
-                            + "\nCheck your connection and try again, or use the official releases page.");
-                    refreshState();
+                    mStatus.setText("Hindi naihanda ang Rust engine: " + e.getMessage());
                 });
             }
-        }, "axero-rust-download").start();
+        }, "axero-rust-prepare").start();
     }
 
-    private void download(EngineBuild build, File dest) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(build.url()).openConnection();
-        conn.setInstanceFollowRedirects(true);
-        conn.setConnectTimeout(30000);
-        conn.setReadTimeout(60000);
-        conn.setRequestProperty("User-Agent", "AxeroLauncher");
-        int code = conn.getResponseCode();
-        if (code < 200 || code >= 300) throw new Exception("HTTP " + code + " from GitHub");
-        long total = conn.getContentLengthLong();
-        if (total <= 0) total = build.sizeBytes;
-        long done = 0;
-        byte[] buf = new byte[65536];
-        try (InputStream in = conn.getInputStream();
-             FileOutputStream out = new FileOutputStream(dest)) {
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-                done += n;
-                final int pct = (int) Math.min(100, done * 100 / total);
-                final long doneNow = done;
-                runOnUiThread(() -> {
-                    mProgress.setProgress(pct);
-                    mStatus.setText(String.format(Locale.US,
-                            "Downloading Starling v%s (%s)… %d%% (%.1f / %.1f MB)",
-                            STARLING_VERSION, build.abi, pct,
-                            doneNow / 1048576.0, build.sizeBytes / 1048576.0));
-                });
-            }
-        } finally {
-            conn.disconnect();
+    private void launchRustGame() {
+        mPreparing = false;
+        mPlayButton.setEnabled(true);
+        mProgress.setVisibility(ProgressBar.GONE);
+        if (AxeroMode.rustControlsOverlay(this)) {
+            try {
+                startService(new Intent(this, RustControlsOverlayService.class));
+            } catch (Exception ignored) {}
         }
-        if (dest.length() != build.sizeBytes) {
-            throw new Exception("Incomplete download (" + dest.length() + " bytes).");
+        Intent game = new Intent();
+        game.setComponent(new ComponentName(this, RustEngineManager.GAME_ACTIVITY));
+        game.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(game);
+        } catch (Exception e) {
+            mStatus.setText("Hindi nabuksan ang Rust game: " + e.getMessage());
         }
-    }
-
-    private static String sha256(File file) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        byte[] buf = new byte[65536];
-        try (InputStream in = new FileInputStream(file)) {
-            int n;
-            while ((n = in.read(buf)) > 0) digest.update(buf, 0, n);
-        }
-        StringBuilder sb = new StringBuilder();
-        for (byte b : digest.digest()) sb.append(String.format(Locale.US, "%02x", b));
-        return sb.toString();
-    }
-
-    private void install(File apk) {
-        Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apk);
-        Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.setDataAndType(uri, "application/vnd.android.package-archive");
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(intent);
     }
 }

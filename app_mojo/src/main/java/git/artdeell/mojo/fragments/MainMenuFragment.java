@@ -20,6 +20,7 @@ import com.kdt.mcgui.ProgressLayout;
 import com.kdt.mcgui.mcVersionSpinner;
 
 import git.artdeell.mojo.CustomControlsActivity;
+import git.artdeell.mojo.rust.AxeroMode;
 import git.artdeell.mojo.rust.RustEditionActivity;
 import git.artdeell.mojo.axero.HotspotMultiplayerActivity;
 import git.artdeell.mojo.axero.TikTokLiveActivity;
@@ -69,7 +70,34 @@ public class MainMenuFragment extends Fragment {
         mInstallJarButton.setOnClickListener(v -> runInstallerWithConfirmation());
         mEditProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
 
-        mPlayButton.setOnClickListener(v -> ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true));
+        // Java Mode / Rust Mode switch: Mojo UI stays, settings differ per mode.
+        Button mJavaModeButton = view.findViewById(R.id.java_mode_button);
+        Button mRustModeButton = view.findViewById(R.id.rust_mode_button);
+        Runnable refreshMode = () -> {
+            boolean rust = AxeroMode.isRust(requireContext());
+            mJavaModeButton.setAlpha(rust ? 0.55f : 1.0f);
+            mRustModeButton.setAlpha(rust ? 1.0f : 0.55f);
+            mRustEditionButton.setVisibility(rust ? View.VISIBLE : View.GONE);
+            mVersionSpinner.setVisibility(rust ? View.INVISIBLE : View.VISIBLE);
+            mEditProfileButton.setVisibility(rust ? View.INVISIBLE : View.VISIBLE);
+        };
+        mJavaModeButton.setOnClickListener(v -> {
+            AxeroMode.setMode(requireContext(), AxeroMode.MODE_JAVA);
+            refreshMode.run();
+        });
+        mRustModeButton.setOnClickListener(v -> {
+            AxeroMode.setMode(requireContext(), AxeroMode.MODE_RUST);
+            refreshMode.run();
+        });
+        refreshMode.run();
+
+        mPlayButton.setOnClickListener(v -> {
+            if (AxeroMode.isRust(requireContext())) {
+                startActivity(new Intent(requireContext(), RustEditionActivity.class));
+            } else {
+                ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
+            }
+        });
 
         mShareLogsButton.setOnClickListener((v) -> shareLog(requireContext()));
 

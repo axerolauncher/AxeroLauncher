@@ -345,3 +345,65 @@ dependencies {
 
     implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
 }
+
+// AxeroLauncher: bundle the embedded Rust engine (Starling v0.9.3, pinned,
+// checksum-verified, unmodified) into APK assets so Rust Mode plays
+// in-process with no separate app. Starling is PolyForm Shield +
+// Additional Terms; Axero is a free open-source fork based on Starling
+// (https://github.com/starling-client/starling).
+// Required Notice: Copyright The Starling contributors (https://github.com/starling-client/starling)
+task bundleRustEngine {
+    def assetsDir = file('src/main/assets')
+    def marker = new File(assetsDir, 'rust-engine/classes.dex')
+    onlyIf { !marker.exists() }
+    doLast {
+        def work = new File(buildDir, 'rust-engine')
+        work.mkdirs()
+        def builds = [
+            'arm64-v8a'  : 'e0c75d72345c82e03b412dd7cb60d5faee79915ddc4b6b6e08260ec544df6cb8',
+            'armeabi-v7a': '45e5f3be5c1b44854056e193f34caab0af9210ddea644e2e49a122c084afcfc8'
+        ]
+        builds.each { abi, sha ->
+            def apk = new File(work, "starling-0.9.3-${abi}.apk")
+            if (!apk.exists()) {
+                new URL("https://github.com/starling-client/starling/releases/download/v0.9.3/starling-0.9.3-${abi}.apk")
+                    .withInputStream { input -> apk.withOutputStream { it << input } }
+            }
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            apk.withInputStream { input ->
+                byte[] buffer = new byte[1 << 16]
+                int n
+                while ((n = input.read(buffer)) > 0) digest.update(buffer, 0, n)
+            }
+            def hex = digest.digest().collect { String.format('%02x', it) }.join()
+            if (hex != sha) throw new GradleException("Starling ${abi} checksum mismatch: ${hex}")
+            def libDir = new File(assetsDir, "rust-engine/${abi}")
+            libDir.mkdirs()
+            copy {
+                from zipTree(apk)
+                include "lib/${abi}/*.so"
+                eachFile { it.path = it.name }
+                into libDir
+                includeEmptyDirs = false
+            }
+        }
+        def apk32 = new File(work, 'starling-0.9.3-armeabi-v7a.apk')
+        copy {
+            from zipTree(apk32)
+            include 'classes.dex'
+            into new File(assetsDir, 'rust-engine')
+        }
+        // Engine game-preparation assets at APK assets root.
+        copy {
+            from zipTree(apk32)
+            include 'assets/**'
+            eachFile { it.path = it.path.substring('assets/'.length()) }
+            into assetsDir
+            includeEmptyDirs = false
+        }
+        println 'Axero: bundled embedded Rust engine (Starling v0.9.3)'
+    }
+}
+tasks.whenTaskAdded { task ->
+    if (task.name == 'preBuild') task.dependsOn bundleRustEngine
+}
