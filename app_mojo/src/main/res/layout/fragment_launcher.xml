@@ -82,6 +82,24 @@
 				android:drawableStart="@drawable/ic_px_folder"
 				android:text="@string/mcl_button_open_directory"
 				app:layout_constraintTop_toBottomOf="@id/share_logs_button" />
+			<com.kdt.mcgui.LauncherMenuButton
+				android:id="@+id/rust_edition_button"
+				style="@style/LauncherMenuButton.Universal"
+				android:layout_width="match_parent"
+				android:text="@string/axero_rust_edition"
+				app:layout_constraintTop_toBottomOf="@id/open_files_button" />
+			<com.kdt.mcgui.LauncherMenuButton
+				android:id="@+id/hotspot_button"
+				style="@style/LauncherMenuButton.Universal"
+				android:layout_width="match_parent"
+				android:text="@string/axero_hotspot"
+				app:layout_constraintTop_toBottomOf="@id/rust_edition_button" />
+			<com.kdt.mcgui.LauncherMenuButton
+				android:id="@+id/tiktok_live_button"
+				style="@style/LauncherMenuButton.Universal"
+				android:layout_width="match_parent"
+				android:text="@string/axero_tiktok_live"
+				app:layout_constraintTop_toBottomOf="@id/hotspot_button" />
 		</androidx.constraintlayout.widget.ConstraintLayout>
 	</ScrollView>
 

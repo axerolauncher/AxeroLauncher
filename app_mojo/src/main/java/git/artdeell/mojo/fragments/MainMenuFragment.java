@@ -20,6 +20,9 @@ import com.kdt.mcgui.ProgressLayout;
 import com.kdt.mcgui.mcVersionSpinner;
 
 import git.artdeell.mojo.CustomControlsActivity;
+import git.artdeell.mojo.rust.RustEditionActivity;
+import git.artdeell.mojo.axero.HotspotMultiplayerActivity;
+import git.artdeell.mojo.axero.TikTokLiveActivity;
 import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.Tools;
@@ -54,6 +57,7 @@ public class MainMenuFragment extends Fragment {
         Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
         Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
+        Button mRustEditionButton = view.findViewById(R.id.rust_edition_button);
 
         ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
         Button mPlayButton = view.findViewById(R.id.play_button);
@@ -70,6 +74,11 @@ public class MainMenuFragment extends Fragment {
         mShareLogsButton.setOnClickListener((v) -> shareLog(requireContext()));
 
         mOpenDirectoryButton.setOnClickListener((v)-> openGameDirectory(v.getContext()));
+        mRustEditionButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), RustEditionActivity.class)));
+        Button mHotspotButton = view.findViewById(R.id.hotspot_button);
+        mHotspotButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), HotspotMultiplayerActivity.class)));
+        Button mTikTokLiveButton = view.findViewById(R.id.tiktok_live_button);
+        mTikTokLiveButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), TikTokLiveActivity.class)));
 
 
         mNewsButton.setOnLongClickListener((v)->{
