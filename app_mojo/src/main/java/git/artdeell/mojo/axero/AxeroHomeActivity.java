@@ -54,12 +54,15 @@ import git.artdeell.mojo.rust.RustEditionActivity;
 public class AxeroHomeActivity extends Activity {
     // Zalith-inspired palette (own colors/assets, no copied code or art):
     // deep blue background, translucent cards, sky-blue accent pills.
-    private static final int BG = 0xFF12222F;
-    private static final int CARD = 0xB82A3E4F;
-    private static final int ACCENT = 0xFF7FC4EE;
-    private static final int ACCENT_LIGHT = 0xFF7FC4EE;
-    private static final int TEXT = 0xFFF4F9FC;
-    private static final int MUTED = 0xFFB9D2E4;
+    // Sakura Pink: dark plum background (white text readable), pink
+    // buttons always carry DARK text. Never white letters on pink.
+    private static final int BG = 0xFF24101C;
+    private static final int CARD = 0xE63A1B2E;
+    private static final int ACCENT = 0xFFF59BC0;
+    private static final int ACCENT_LIGHT = 0xFFF59BC0;
+    private static final int TEXT = 0xFFFFFFFF;
+    private static final int MUTED = 0xFFF3C6D8;
+    private static final int DARK_TEXT = 0xFF2A0E1E;
 
     private LinearLayout mContent;
     private TextView mFpsRam;
@@ -97,7 +100,7 @@ public class AxeroHomeActivity extends Activity {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fill);
         drawable.setCornerRadius(dp(radiusDp));
-        drawable.setStroke(dp(1), 0x557FC4EE);
+        drawable.setStroke(dp(1), 0x66F59BC0);
         return drawable;
     }
 
@@ -107,6 +110,7 @@ public class AxeroHomeActivity extends Activity {
         view.setTextSize(sizeSp);
         view.setTextColor(color);
         if (bold) view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setShadowLayer(3f, 0f, 1f, 0xAA000000);
         return view;
     }
 
@@ -124,12 +128,10 @@ public class AxeroHomeActivity extends Activity {
         return button;
     }
 
-    /** Zalith-style top navigation bar: AXERO + Home/Download/Versions/Multiplayer/Settings. */
+    /** Clean top bar: logo + AXERO + gear button (all settings live in the drawer). */
     private View topBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackground(card(CARD, 28));
-        bar.setPadding(dp(18), dp(8), dp(12), dp(8));
         bar.setGravity(Gravity.CENTER_VERTICAL);
         ImageView logoMark = new ImageView(this);
         logoMark.setImageResource(git.artdeell.mojo.R.drawable.axero_logo);
@@ -137,22 +139,17 @@ public class AxeroHomeActivity extends Activity {
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(46), dp(46));
         logoLp.setMargins(0, 0, dp(10), 0);
         bar.addView(logoMark, logoLp);
-        TextView logo = text("AXERO", 26, TEXT, true);
-        bar.addView(logo, new LinearLayout.LayoutParams(dp(130), -2));
-        String[] items = {"Home", "Download", "Versions", "Multiplayer", "Settings"};
-        for (String item : items) {
-            Button button = new Button(this);
-            button.setText(item);
-            button.setTextSize(16);
-            button.setTypeface(Typeface.DEFAULT_BOLD);
-            button.setAllCaps(false);
-            boolean selected = item.equals(mPanel)
-                    || ("Multiplayer".equals(item) && "Hotspot".equals(mPanel));
-            button.setTextColor(selected ? 0xFF0B2436 : TEXT);
-            button.setBackground(card(selected ? ACCENT : 0x00000000, 22));
-            button.setOnClickListener(v -> onNav(item));
-            bar.addView(button, new LinearLayout.LayoutParams(0, dp(48), 1));
-        }
+        bar.addView(text("AXERO", 26, TEXT, true));
+        View spacer = new View(this);
+        bar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
+        Button gear = new Button(this);
+        gear.setText("⚙");
+        gear.setTextSize(24);
+        gear.setTextColor(DARK_TEXT);
+        gear.setBackground(card(ACCENT, 30));
+        gear.setContentDescription("Lahat ng settings");
+        gear.setOnClickListener(v -> showSettings());
+        bar.addView(gear, new LinearLayout.LayoutParams(dp(60), dp(60)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, 0, 0, dp(10));
         bar.setLayoutParams(lp);
@@ -241,6 +238,8 @@ public class AxeroHomeActivity extends Activity {
         boolean rust = AxeroMode.isRust(this);
         mJavaMode.setBackground(card(rust ? 0x00000000 : ACCENT, 24));
         mRustMode.setBackground(card(rust ? ACCENT : 0x00000000, 24));
+        mJavaMode.setTextColor(rust ? TEXT : DARK_TEXT);
+        mRustMode.setTextColor(rust ? DARK_TEXT : TEXT);
     }
 
     private void showHome() {
@@ -260,16 +259,6 @@ public class AxeroHomeActivity extends Activity {
                 : "Java Edition — Mojo engine", 16, MUTED, false));
         mContent.addView(hero);
 
-        LinearLayout chips = new LinearLayout(this);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        String[] labels = rust
-                ? new String[]{"Render " + AxeroMode.rustRenderDistance(this),
-                        cap(AxeroMode.rustGraphics(this)) + " graphics",
-                        "Mojo Controls", "Hotspot ready"}
-                : new String[]{"OpenGL ES 2", ramLabel(), "Mojo Controls", "Hotspot ready"};
-        for (String label : labels) chips.addView(chip(label));
-        mContent.addView(chips);
-
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setPadding(0, dp(14), 0, 0);
@@ -277,7 +266,7 @@ public class AxeroHomeActivity extends Activity {
         play.setText("▶  PLAY");
         play.setTextSize(30);
         play.setTypeface(Typeface.DEFAULT_BOLD);
-        play.setTextColor(0xFF0B2436);
+        play.setTextColor(DARK_TEXT);
         play.setBackground(card(ACCENT_LIGHT, 26));
         play.setOnClickListener(v -> {
             if (AxeroMode.isRust(this)) {
@@ -286,46 +275,11 @@ public class AxeroHomeActivity extends Activity {
                 startActivity(new Intent(this, LauncherActivity.class));
             }
         });
-        bottom.addView(play, new LinearLayout.LayoutParams(0, dp(84), 1.6f));
-
-        LinearLayout settings = new LinearLayout(this);
-        settings.setOrientation(LinearLayout.VERTICAL);
-        settings.setBackground(card(CARD, 22));
-        settings.setPadding(dp(18), dp(12), dp(18), dp(12));
-        settings.addView(text("⚙ Settings", 22, TEXT, true));
-        settings.addView(text("hiwalay bawat mode", 13, MUTED, false));
-        settings.setOnClickListener(v -> onNav("Settings"));
-        LinearLayout.LayoutParams setLp = new LinearLayout.LayoutParams(0, dp(84), 1);
-        setLp.setMargins(dp(12), 0, 0, 0);
-        bottom.addView(settings, setLp);
+        bottom.addView(play, new LinearLayout.LayoutParams(dp(420), dp(88)));
         mContent.addView(bottom);
-
-        // Zalith-style shortcut cards row.
-        LinearLayout cards = new LinearLayout(this);
-        cards.setOrientation(LinearLayout.HORIZONTAL);
-        cards.setPadding(0, dp(12), 0, 0);
-        cards.addView(shortcutCard("Controls", "Mojo layout",
-                v -> startActivity(new Intent(this, CustomControlsActivity.class))));
-        cards.addView(shortcutCard("Hotspot", "LAN multiplayer",
-                v -> startActivity(new Intent(this, HotspotMultiplayerActivity.class))));
-        cards.addView(shortcutCard("TikTok LIVE", "background",
-                v -> startActivity(new Intent(this, TikTokLiveActivity.class))));
-        cards.addView(shortcutCard("Backup", "world zip", v -> backupWorlds()));
-        mContent.addView(cards);
-    }
-
-    private View shortcutCard(String title, String subtitle, View.OnClickListener listener) {
-        LinearLayout cardView = new LinearLayout(this);
-        cardView.setOrientation(LinearLayout.VERTICAL);
-        cardView.setBackground(card(CARD, 20));
-        cardView.setPadding(dp(18), dp(12), dp(18), dp(12));
-        cardView.addView(text(title, 19, TEXT, true));
-        cardView.addView(text(subtitle, 13, MUTED, false));
-        cardView.setOnClickListener(listener);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(76), 1);
-        lp.setMargins(0, 0, dp(10), 0);
-        cardView.setLayoutParams(lp);
-        return cardView;
+        TextView hint = text("Pindutin ang ⚙ para sa lahat ng settings", 14, MUTED, false);
+        hint.setPadding(0, dp(12), 0, 0);
+        mContent.addView(hint);
     }
 
     private TextView chip(String label) {
@@ -342,7 +296,7 @@ public class AxeroHomeActivity extends Activity {
         mPanel = "Settings";
         mContent.removeAllViews();
         boolean rust = AxeroMode.isRust(this);
-        TextView title = text(rust ? "Rust Settings" : "Java Settings", 28, TEXT, true);
+        TextView title = text("⚙ Lahat ng Settings — " + (rust ? "Rust" : "Java"), 26, TEXT, true);
         title.setPadding(0, dp(12), 0, dp(8));
         mContent.addView(title);
 
@@ -373,7 +327,15 @@ public class AxeroHomeActivity extends Activity {
             AxeroMode.prefs(this).edit().putBoolean("fps_overlay", !fpsOverlayOn()).apply();
             showSettings();
         });
+        addSettingRow("Controls", "Mojo layout",
+                v -> startActivity(new Intent(this, CustomControlsActivity.class)));
+        addSettingRow("Hotspot", "LAN multiplayer",
+                v -> startActivity(new Intent(this, HotspotMultiplayerActivity.class)));
+        addSettingRow("TikTok LIVE", "background",
+                v -> startActivity(new Intent(this, TikTokLiveActivity.class)));
+        addSettingRow("Backup", "world zip", v -> backupWorlds());
         addSettingRow("Check for updates", "GitHub", v -> checkForUpdate(true));
+        addSettingRow("← Balik sa main", "", v -> showHome());
     }
 
     private void addSettingRow(String label, String value, View.OnClickListener listener) {

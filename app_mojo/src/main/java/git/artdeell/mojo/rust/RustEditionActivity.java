@@ -55,15 +55,19 @@ public class RustEditionActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFF24101C); // Sakura dark plum, white text readable
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         root.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(this);
+        title.setTextColor(0xFFFFFFFF);
+        title.setShadowLayer(3f, 0f, 1f, 0xAA000000);
         title.setText("Rust Mode — Minecraft 26.3");
         title.setTextSize(20);
         root.addView(title);
 
         TextView about = new TextView(this);
+        about.setTextColor(0xFFF3C6D8);
         about.setText("Ang Rust engine ay nasa loob mismo ng AxeroLauncher — walang ibang "
                 + "app na i-install o bubuksan. Based on Starling "
                 + "(github.com/starling-client/starling), free and open source. "
@@ -72,6 +76,7 @@ public class RustEditionActivity extends Activity {
         root.addView(about);
 
         final TextView renderLabel = new TextView(this);
+        renderLabel.setTextColor(0xFFFFFFFF);
         int render = AxeroMode.rustRenderDistance(this);
         renderLabel.setText("Render distance: " + render + " chunks");
         root.addView(renderLabel);
@@ -118,6 +123,7 @@ public class RustEditionActivity extends Activity {
         root.addView(controls);
 
         CheckBox overlay = new CheckBox(this);
+        overlay.setTextColor(0xFFFFFFFF);
         overlay.setText("Ipakita ang Mojo controls sa ibabaw ng Rust game");
         overlay.setChecked(AxeroMode.rustControlsOverlay(this));
         overlay.setOnCheckedChangeListener((view, checked) ->
@@ -131,6 +137,7 @@ public class RustEditionActivity extends Activity {
         root.addView(editControls);
 
         mStatus = new TextView(this);
+        mStatus.setTextColor(0xFFF3C6D8);
         root.addView(mStatus);
         mProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         mProgress.setMax(100);
@@ -151,6 +158,7 @@ public class RustEditionActivity extends Activity {
 
     private TextView label(String text) {
         TextView view = new TextView(this);
+        view.setTextColor(0xFFFFFFFF);
         view.setText(text);
         return view;
     }
