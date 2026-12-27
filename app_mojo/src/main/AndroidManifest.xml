@@ -111,13 +111,20 @@
             android:name="io.github.juanluci.starling.WorkService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- enabled=false: engine providers must NOT instantiate at app
+             startup (their classes live in the engine dex, not the main
+             dex; eager instantiation force-stops the launcher on open).
+             RustEditionActivity enables them right before Rust launch. -->
         <provider
             android:name="io.github.juanluci.starling.UpdateProvider"
+            android:enabled="false"
+            android:process=":rust_game"
             android:exported="false"
             android:authorities="${applicationId}.updates"
             android:grantUriPermissions="true" />
         <provider
             android:name="io.github.juanluci.starling.GameFolderProvider"
+            android:enabled="false"
             android:exported="true"
             android:process=":rust_documents"
             android:permission="android.permission.MANAGE_DOCUMENTS"

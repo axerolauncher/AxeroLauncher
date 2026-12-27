@@ -258,6 +258,18 @@ public class RustEditionActivity extends Activity {
     }
 
     private void launchRustGame() {
+        // Engine providers are disabled in the manifest so they never
+        // instantiate at launcher startup; enable them only now.
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            for (String provider : new String[]{
+                    "io.github.juanluci.starling.UpdateProvider",
+                    "io.github.juanluci.starling.GameFolderProvider"}) {
+                pm.setComponentEnabledSetting(new ComponentName(this, provider),
+                        android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                        android.content.pm.PackageManager.DONT_KILL_APP);
+            }
+        } catch (Exception ignored) {}
         mPreparing = false;
         mPlayButton.setEnabled(true);
         mProgress.setVisibility(ProgressBar.GONE);

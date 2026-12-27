@@ -32,7 +32,7 @@ public class AxeroComponentFactory extends androidx.core.app.CoreComponentFactor
         if (isEngineClass(className)) {
             ClassLoader engine = RustEngineManager.classLoader(
                     currentApplicationContext());
-            return (Activity) engine.loadClass(className).newInstance();
+            try { return (Activity) engine.loadClass(className).newInstance(); } catch (Throwable t) { throw new ClassNotFoundException(className, t); }
         }
         return super.instantiateActivity(cl, className, intent);
     }
@@ -42,7 +42,7 @@ public class AxeroComponentFactory extends androidx.core.app.CoreComponentFactor
             throws InstantiationException, IllegalAccessException, ClassNotFoundException {
         if (isEngineClass(className)) {
             ClassLoader engine = RustEngineManager.classLoader(currentApplicationContext());
-            return (Service) engine.loadClass(className).newInstance();
+            try { return (Service) engine.loadClass(className).newInstance(); } catch (Throwable t) { throw new ClassNotFoundException(className, t); }
         }
         return super.instantiateService(cl, className, intent);
     }
@@ -52,7 +52,7 @@ public class AxeroComponentFactory extends androidx.core.app.CoreComponentFactor
             throws InstantiationException, IllegalAccessException, ClassNotFoundException {
         if (isEngineClass(className)) {
             ClassLoader engine = RustEngineManager.classLoader(currentApplicationContext());
-            return (ContentProvider) engine.loadClass(className).newInstance();
+            try { return (ContentProvider) engine.loadClass(className).newInstance(); } catch (Throwable t) { throw new ClassNotFoundException(className, t); }
         }
         return super.instantiateProvider(cl, className);
     }
@@ -62,7 +62,7 @@ public class AxeroComponentFactory extends androidx.core.app.CoreComponentFactor
             throws InstantiationException, IllegalAccessException, ClassNotFoundException {
         if (isEngineClass(className)) {
             ClassLoader engine = RustEngineManager.classLoader(currentApplicationContext());
-            return (BroadcastReceiver) engine.loadClass(className).newInstance();
+            try { return (BroadcastReceiver) engine.loadClass(className).newInstance(); } catch (Throwable t) { throw new ClassNotFoundException(className, t); }
         }
         return super.instantiateReceiver(cl, className, intent);
     }

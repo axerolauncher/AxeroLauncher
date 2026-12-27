@@ -84,6 +84,10 @@ android {
         versionCode getDateSeconds()
         versionName getVersionName()
         multiDexEnabled false //important
+        // -PaxeroAbi=armeabi-v7a builds a light 32-bit-only APK.
+        if (project.hasProperty('axeroAbi')) {
+            ndk { abiFilters project.property('axeroAbi') }
+        }
         resValue 'string', 'curseforge_api_key', getCFApiKey()
         resValue 'string', 'group_id', 'com.axero'
     }
@@ -355,6 +359,7 @@ dependencies {
 task bundleRustEngine {
     def assetsDir = file('src/main/assets')
     def marker = new File(assetsDir, 'rust-engine/classes.dex')
+    outputs.upToDateWhen { false }
     onlyIf { !marker.exists() }
     doLast {
         def work = new File(buildDir, 'rust-engine')
@@ -363,6 +368,9 @@ task bundleRustEngine {
             'arm64-v8a'  : 'e0c75d72345c82e03b412dd7cb60d5faee79915ddc4b6b6e08260ec544df6cb8',
             'armeabi-v7a': '45e5f3be5c1b44854056e193f34caab0af9210ddea644e2e49a122c084afcfc8'
         ]
+        if (project.hasProperty('axeroAbi')) {
+            builds = builds.subMap([project.property('axeroAbi')])
+        }
         builds.each { abi, sha ->
             def apk = new File(work, "starling-0.9.3-${abi}.apk")
             if (!apk.exists()) {
