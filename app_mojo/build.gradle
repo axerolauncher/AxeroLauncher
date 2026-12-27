@@ -363,8 +363,13 @@ dependencies {
 task bundleRustEngine {
     def assetsDir = file('src/main/assets')
     def marker = new File(assetsDir, 'rust-engine/classes.dex')
+    // NativeActivity (Starling GameActivity) loads android.app.lib_name
+    // (sunrise_android) only from the APK native library directory
+    // (lib/<abi>/), never from assets. The engine .so files must therefore
+    // also be placed in src/main/jniLibs/<abi>/ at build time.
+    def jniMarker = file('src/main/jniLibs/armeabi-v7a/libsunrise_android.so')
     outputs.upToDateWhen { false }
-    onlyIf { !marker.exists() }
+    onlyIf { !marker.exists() || !jniMarker.exists() }
     doLast {
         def work = new File(buildDir, 'rust-engine')
         work.mkdirs()
@@ -400,6 +405,21 @@ task bundleRustEngine {
                 into libDir
                 includeEmptyDirs = false
             }
+            // Same unmodified .so files into jniLibs so they land in the
+            // APK at lib/<abi>/ where NativeActivity/System.loadLibrary
+            // can find libsunrise_android.so and its dependencies.
+            def jniDir = file("src/main/jniLibs/${abi}")
+            jniDir.mkdirs()
+            copy {
+                from zipTree(apk)
+                include "lib/${abi}/*.so"
+                eachFile { it.path = it.name }
+                into jniDir
+                includeEmptyDirs = false
+            }
+            if (!new File(jniDir, 'libsunrise_android.so').exists()) {
+                throw new GradleException("Axero: libsunrise_android.so missing for ${abi} after bundling")
+            }
         }
         def apk32 = new File(work, 'starling-0.9.3-armeabi-v7a.apk')
         copy {
@@ -418,5 +438,9 @@ task bundleRustEngine {
         println 'Axero: bundled embedded Rust engine (Starling v0.9.3)'
     }
 }
-tasks.matching { it.name == 'preBuild' || it.name.startsWith('merge') && it.name.endsWith('Assets') }
-    .configureEach { dependsOn bundleRustEngine }
+tasks.matching {
+    it.name == 'preBuild' ||
+    (it.name.startsWith('merge') && (it.name.endsWith('Assets') || it.name.endsWith('NativeLibs') || it.name.endsWith('JniLibFolders'))) ||
+    it.name.startsWith('strip') && it.name.endsWith('DebugSymbols') ||
+    it.name.startsWith('package')
+}.configureEach { dependsOn bundleRustEngine }

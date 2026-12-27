@@ -75,6 +75,36 @@ public class RustSettingsFragment extends Fragment {
         });
         root.addView(renderBar);
 
+        root.addView(text("Graphics API", 16, false));
+        final String[] apiValues = {RustGraphicsConfig.API_OPENGL,
+                RustGraphicsConfig.API_VULKAN, RustGraphicsConfig.API_AUTO};
+        final String[] apiLabels = {"OpenGL ES 3.2 (recommended for PowerVR / low-end)",
+                "Vulkan", "Auto"};
+        Spinner api = new Spinner(requireContext());
+        api.setAdapter(new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_spinner_dropdown_item, apiLabels));
+        String currentApi = AxeroMode.rustGraphicsApi(requireContext());
+        for (int i = 0; i < apiValues.length; i++) {
+            if (apiValues[i].equals(currentApi)) api.setSelection(i);
+        }
+        api.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                       int position, long id) {
+                prefs.edit().putString(AxeroMode.KEY_RUST_GRAPHICS_API,
+                        apiValues[position]).apply();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+        root.addView(api);
+        TextView apiNote = new TextView(requireContext());
+        apiNote.setTextColor(0xFFB7E4C7);
+        apiNote.setText("This phone's GPU (PowerVR GE8320) supports OpenGL ES 3.2. "
+                + "Its Vulkan driver can show a black screen in Rust Mode, so "
+                + "OpenGL ES 3.2 is the default. Java Mode also has an "
+                + "OpenGL 3.2 renderer (LTW) in Java Settings.");
+        root.addView(apiNote);
+
         root.addView(text("Graphics", 16, false));
         Spinner graphics = spinner(new String[]{"fast", "fancy"},
                 AxeroMode.rustGraphics(requireContext()));

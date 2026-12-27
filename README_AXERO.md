@@ -71,7 +71,7 @@ indicator, and a Low-End preset chip.
   embedded engine.
 - Presets (tap the chip or Settings > Preset): **Low-End** (render 4,
   fast graphics, 800 MB Java RAM), **Balanced** (render 6, 1024 MB),
-  **Smooth** (render 8, fancy, 1536 MB). Java renderer stays OpenGL ES 2.
+  **Smooth** (render 8, fancy, 1536 MB). Java renderer defaults to OpenGL 3.2 (LTW).
 - FPS overlay toggle in Settings; FPS/RAM shown in the sidebar.
 - Backup (sidebar) zips Java + Rust world folders to
   `Downloads/AxeroBackups/axero-worlds-<date>.zip`.
@@ -124,10 +124,21 @@ Required Notice: Copyright The Starling contributors (https://github.com/starlin
 ### Honest limits
 
 - Rust Mode needs **Android 9+** for the embedded launch
-  (AppComponentFactory) and a **Vulkan-capable GPU driver** (engine
-  itself targets Android 8+). A 32-bit armeabi-v7a engine is bundled,
-  but many low-end/old phones have no usable Vulkan driver, so Rust
-  Mode may fail to start there. Hardware limit, not patchable here.
+  (AppComponentFactory). The engine has **both Vulkan and OpenGL ES
+  backends**; Axero's Graphics API selector (Rust Settings, beside Java
+  Settings) defaults to **OpenGL ES 3.2** because the target Redmi A2+
+  PowerVR GE8320 supports OpenGL ES 3.2 while its Vulkan driver can
+  black-screen. Axero writes the engine's own `sunrise-graphics.txt` /
+  `android-launcher.json` choice before PLAY and checks device
+  Vulkan/OpenGL ES capability first, with a clear message instead of a
+  black screen. Java Mode Graphics API selector offers **OpenGL 3.2
+  (LTW, OpenGL ES 3, Minecraft 1.17+/26.3)** and OpenGL ES 2 (GL4ES,
+  old versions); presets default Java to OpenGL 3.2 (LTW).
+- Opening Axero goes **straight to the Mojo UI** (no safe-mode screen);
+  the crash logger runs silently and writes `Downloads/AxeroCrash.txt`.
+- The engine native libraries are bundled in the APK at
+  `lib/armeabi-v7a/` (incl. `libsunrise_android.so`) so NativeActivity
+  can load them, as well as in assets for in-process extraction.
 - First start prepares game files on the phone (~2 GB free space,
   Wi-Fi, plugged in); sign in with your own Microsoft account that owns
   Minecraft: Java Edition. No Mojang files are bundled.

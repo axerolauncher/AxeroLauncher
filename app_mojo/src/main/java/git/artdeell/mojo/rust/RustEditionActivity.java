@@ -109,8 +109,11 @@ public class RustEditionActivity extends FragmentActivity {
         }
         mStatus.setText("Engine: Starling v" + RustEngineManager.ENGINE_VERSION
                 + " (" + abi + ") — " + state
-                + "\nNeeds Android 9+ and a Vulkan GPU. First start prepares game "
-                + "files (~2 GB free space, Wi-Fi recommended).");
+                + "\nGraphics API: " + apiLabel(AxeroMode.rustGraphicsApi(this))
+                + " (OpenGL ES " + RustGraphicsConfig.glEsVersion(this)
+                + ", Vulkan " + (RustGraphicsConfig.hasVulkan(this) ? "yes" : "no") + ")"
+                + "\nFirst start prepares game files (~2 GB free space, "
+                + "Wi-Fi recommended).");
     }
 
     private void prepareAndPlay() {
@@ -120,6 +123,16 @@ public class RustEditionActivity extends FragmentActivity {
                     Toast.LENGTH_LONG).show();
             return;
         }
+        String api = AxeroMode.rustGraphicsApi(this);
+        String problem = RustGraphicsConfig.checkProblem(this, api);
+        if (problem != null) {
+            mStatus.setText(problem);
+            Toast.makeText(this, problem, Toast.LENGTH_LONG).show();
+            return;
+        }
+        // Write the engine's graphics choice (OpenGL ES 3.2 default for
+        // PowerVR) before download/launch so there is no black screen.
+        RustGraphicsConfig.apply(this, api);
         // No overlay permission check: PLAY never blocks on it.
         mPreparing = true;
         mPlayButton.setEnabled(false);
@@ -141,6 +154,12 @@ public class RustEditionActivity extends FragmentActivity {
                 });
             }
         }, "axero-rust-prepare").start();
+    }
+
+    private static String apiLabel(String api) {
+        if (RustGraphicsConfig.API_OPENGL.equals(api)) return "OpenGL ES 3.2";
+        if (RustGraphicsConfig.API_VULKAN.equals(api)) return "Vulkan";
+        return "Auto";
     }
 
     private void launchRustGame() {

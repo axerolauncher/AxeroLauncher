@@ -41,6 +41,7 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.rust.AxeroMode;
 import git.artdeell.mojo.rust.RustEditionActivity;
+import git.artdeell.mojo.rust.RustGraphicsConfig;
 
 /**
  * AxeroLauncher landscape home: sidebar navigation, Java/Rust mode switch,
@@ -307,6 +308,19 @@ public class AxeroHomeActivity extends Activity {
         if (rust) {
             addSettingRow("Render distance", AxeroMode.rustRenderDistance(this) + " chunks",
                     v -> startActivity(new Intent(this, RustEditionActivity.class)));
+            addSettingRow("Graphics API", rustApiLabel(), v -> {
+                String[] apis = {RustGraphicsConfig.API_OPENGL,
+                        RustGraphicsConfig.API_VULKAN, RustGraphicsConfig.API_AUTO};
+                String current = AxeroMode.rustGraphicsApi(this);
+                int next = 0;
+                for (int i = 0; i < apis.length; i++) {
+                    if (apis[i].equals(current)) next = (i + 1) % apis.length;
+                }
+                AxeroMode.prefs(this).edit()
+                        .putString(AxeroMode.KEY_RUST_GRAPHICS_API, apis[next]).apply();
+                RustGraphicsConfig.apply(this, apis[next]);
+                showSettings();
+            });
             addSettingRow("Graphics", cap(AxeroMode.rustGraphics(this)),
                     v -> startActivity(new Intent(this, RustEditionActivity.class)));
             addSettingRow("Particles", particlesOn() ? "On" : "Off", v -> {
@@ -316,8 +330,12 @@ public class AxeroHomeActivity extends Activity {
             addSettingRow("Controls", "Mojo layout: " + AxeroMode.rustControlsLayout(this),
                     v -> startActivity(new Intent(this, CustomControlsActivity.class)));
         } else {
-            addSettingRow("Renderer", "OpenGL ES 2 (lightest)",
-                    v -> startActivity(new Intent(this, LauncherActivity.class)));
+            addSettingRow("Graphics API / Renderer", javaRendererLabel(), v -> {
+                // Cycle OpenGL 3.2 (LTW, OpenGL ES 3) <-> OpenGL ES 2 (GL4ES).
+                boolean ltw = "opengles3_ltw".equals(javaRenderer());
+                setJavaRenderer(ltw ? "opengles2" : "opengles3_ltw");
+                showSettings();
+            });
             addSettingRow("RAM", ramLabel(),
                     v -> startActivity(new Intent(this, LauncherActivity.class)));
             addSettingRow("Controls", "Mojo layout",
@@ -401,10 +419,42 @@ public class AxeroHomeActivity extends Activity {
         try {
             LauncherPreferences.DEFAULT_PREF.edit()
                     .putInt("allocation", ramMb)
-                    .putString("renderer", "opengles2")
+                    .putString("renderer", "opengles3_ltw")
                     .apply();
             LauncherPreferences.PREF_RAM_ALLOCATION = ramMb;
         } catch (Exception ignored) {}
+    }
+
+    private String rustApiLabel() {
+        String api = AxeroMode.rustGraphicsApi(this);
+        if (RustGraphicsConfig.API_OPENGL.equals(api)) return "OpenGL ES 3.2";
+        if (RustGraphicsConfig.API_VULKAN.equals(api)) return "Vulkan";
+        return "Auto";
+    }
+
+    private String javaRenderer() {
+        try {
+            return LauncherPreferences.DEFAULT_PREF.getString("renderer", "opengles3_ltw");
+        } catch (Exception e) {
+            return "opengles3_ltw";
+        }
+    }
+
+    private String javaRendererLabel() {
+        return "opengles3_ltw".equals(javaRenderer())
+                ? "OpenGL 3.2 (LTW)" : "OpenGL ES 2 (GL4ES)";
+    }
+
+    private void setJavaRenderer(String renderer) {
+        try {
+            LauncherPreferences.DEFAULT_PREF.edit()
+                    .putString("renderer", renderer).apply();
+            LauncherPreferences.PREF_RENDERER = renderer;
+        } catch (Exception ignored) {}
+        Toast.makeText(this, "Java renderer: " + javaRendererLabel()
+                + ("opengles3_ltw".equals(renderer)
+                ? " — for Minecraft 1.17+ / 26.3" : " — for old versions"),
+                Toast.LENGTH_SHORT).show();
     }
 
     private String ramLabel() {
