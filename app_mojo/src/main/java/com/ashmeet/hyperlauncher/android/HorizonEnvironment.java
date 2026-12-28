@@ -123,14 +123,13 @@ public final class HorizonEnvironment {
         set("HYPER_HORIZON_JAVA_HOME", javaHome.getAbsolutePath());
         set("JAVA_HOME", javaHome.getAbsolutePath());
         set("HOME", home.getPath());
-        // bin/java has no RUNPATH and needs libjli.so from the runtime
-        // lib folder; without this the engine's Java check fails and
-        // it falls back to downloading its own Java.
+        // The engine preparer sets its own Java env when it runs;
+        // keep LD_LIBRARY_PATH to the runtime lib folder only. Adding
+        // lib/server makes the Java launcher try to run bin/java
+        // again, which an app may not do (engine preparer note).
         String nativeLibDir = context.getApplicationInfo().nativeLibraryDir;
         set("LD_LIBRARY_PATH",
                 new File(javaHome, "lib").getAbsolutePath() + ":"
-                + new File(javaHome, "lib/client").getAbsolutePath() + ":"
-                + new File(javaHome, "lib/server").getAbsolutePath() + ":"
                 + nativeLibDir);
         String path = System.getenv("PATH");
         set("PATH", new File(javaHome, "bin").getAbsolutePath()
@@ -154,6 +153,13 @@ public final class HorizonEnvironment {
      * prepares/downloads what it needs itself.
      */
     private static File findJavaHome(Context context) {
+        // The exact runtime Axero pre-installs for the engine
+        // preparer (preparer/jre25) wins when present.
+        File preparerJre = new File(context.getFilesDir(),
+                "preparer/jre25");
+        if (new File(preparerJre, "lib/libjli.so").exists()) {
+            return preparerJre;
+        }
         File dataDir = context.getFilesDir().getParentFile();
         File[] bases = dataDir == null
                 ? new File[]{context.getFilesDir()}
