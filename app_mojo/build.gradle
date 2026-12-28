@@ -378,7 +378,10 @@ task bundleRustEngine {
     def engineLibs = [
         'libhorizon_android.so': '0d921cdd4d1305f200fbc32ec995cd8de9396621a4f77befb8bbf64e2cf4d116',
         'libstarling_java.so'  : '888398eddd43f8e47097d8522a0313f12e099050b287215f0538bd543c69fa77',
-        'libstarling_javac.so' : 'bc14d43f2260900b022ee587719b36b332b7752e87de0e54831ce56b36714119'
+        'libstarling_javac.so' : 'bc14d43f2260900b022ee587719b36b332b7752e87de0e54831ce56b36714119',
+        // Engine dependencies shipped beside it in Hyper Launcher v3.
+        'libdiscord_bridge.so' : '01a008f5e0516b2054172ae8e07ff35ae75914134278e7da05ddb7a93766adc2',
+        'libdiscord_partner_sdk.so': 'f3d15e9fb954fceb4e73d7b0e1c16a6807b79f1a7df20c7eb3acb0388fea210f'
     ]
     outputs.upToDateWhen { false }
     onlyIf {
@@ -386,7 +389,7 @@ task bundleRustEngine {
     }
     doLast {
         def base = 'https://media.githubusercontent.com/media/ashmeet-op/' +
-            'Hyper_Launcher_v3/main/Hyper_Launcher_v3/src/main'
+            'Hyper_Launcher_v3/master/Hyper_Launcher_v3/src/main'
         def download = { String url, File dest ->
             dest.parentFile.mkdirs()
             def current = url
@@ -441,11 +444,11 @@ task bundleRustEngine {
 
         if (!prepareKit.exists()) {
             download('https://raw.githubusercontent.com/ashmeet-op/' +
-                'Hyper_Launcher_v3/main/Hyper_Launcher_v3/src/main/' +
+                'Hyper_Launcher_v3/master/Hyper_Launcher_v3/src/main/' +
                 'assets/prepare-kit.zip', prepareKit)
         }
         long kitSize = prepareKit.length()
-        if (kitSize < 500000L || kitSize > 5000000L) {
+        if (kitSize != 1415599L) {
             throw new GradleException(
                 "Axero: prepare-kit.zip unexpected size ${kitSize}")
         }

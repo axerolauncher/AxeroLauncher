@@ -99,7 +99,8 @@ settings, Mojo custom-controls import, hotspot and TikTok LIVE.
 
 **Engine inside the APK:** release builds bundle the unmodified
 32-bit engine libraries (`libhorizon_android.so`,
-`libstarling_java.so`, `libstarling_javac.so`) and `prepare-kit.zip`
+`libstarling_java.so`, `libstarling_javac.so`, plus its Discord
+bridge libraries) and `prepare-kit.zip`
 inside the Axero APK at build time, downloaded from the Hyper
 Launcher v3 repository and SHA-256 verified in
 `app_mojo/build.gradle` (`bundleRustEngine`). They are not committed
