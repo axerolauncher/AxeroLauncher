@@ -23,6 +23,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import git.artdeell.mojo.CustomControlsActivity;
+import git.artdeell.mojo.R;
+import git.artdeell.mojo.axero.HotspotMultiplayerActivity;
+import git.artdeell.mojo.axero.TikTokLiveActivity;
 import git.artdeell.mojo.Tools;
 
 /**
@@ -42,9 +45,9 @@ public class RustSettingsFragment extends Fragment {
         SharedPreferences prefs = AxeroMode.prefs(requireContext());
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0A1F16);
+        root.setBackgroundColor(0x00000000);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        root.setPadding(pad, pad, pad, pad);
+        root.setPadding(0, 0, 0, pad);
 
         TextView title = text("Rust Mode — Minecraft 26.3", 20, true);
         root.addView(title);
@@ -149,6 +152,67 @@ public class RustSettingsFragment extends Fragment {
         editControls.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
         root.addView(editControls);
+
+
+        root.addView(text("Particles", 16, false));
+        Spinner particles = spinner(new String[]{"Off", "On"},
+                prefs.getBoolean("rust_particles", false) ? "On" : "Off");
+        particles.setOnItemSelectedListener(new SimpleItemSelected() {
+            @Override void onSelected(String value) {
+                prefs.edit().putBoolean("rust_particles", "On".equals(value)).apply();
+            }
+        });
+        root.addView(particles);
+
+        root.addView(text("Performance preset", 16, false));
+        Spinner preset = spinner(new String[]{"Low-End", "Balanced", "Smooth"},
+                prefs.getString("preset", "Low-End"));
+        preset.setOnItemSelectedListener(new SimpleItemSelected() {
+            @Override void onSelected(String value) {
+                prefs.edit().putString("preset", value).apply();
+            }
+        });
+        root.addView(preset);
+
+        Button hotspot = new Button(requireContext());
+        hotspot.setText("Hotspot Multiplayer");
+        hotspot.setAllCaps(false);
+        hotspot.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), HotspotMultiplayerActivity.class)));
+        root.addView(hotspot);
+
+        Button tiktok = new Button(requireContext());
+        tiktok.setText("TikTok LIVE");
+        tiktok.setAllCaps(false);
+        tiktok.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), TikTokLiveActivity.class)));
+        root.addView(tiktok);
+
+        // Card rows: wrap every label + control pair in a rounded card.
+        java.util.List<View> children = new java.util.ArrayList<>();
+        for (int i = 0; i < root.getChildCount(); i++) children.add(root.getChildAt(i));
+        root.removeAllViews();
+        LinearLayout card = null;
+        for (View child : children) {
+            if (child instanceof TextView && ((TextView) child).getTextSize() > 17
+                    * getResources().getDisplayMetrics().scaledDensity) {
+                root.addView(child);
+                card = null;
+                continue;
+            }
+            if (card == null || child instanceof Button) {
+                card = new LinearLayout(requireContext());
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setBackgroundResource(R.drawable.axero_card);
+                int cp = (int) (14 * getResources().getDisplayMetrics().density);
+                card.setPadding(cp, cp, cp, cp);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.bottomMargin = (int) (10 * getResources().getDisplayMetrics().density);
+                root.addView(card, lp);
+            }
+            card.addView(child);
+            if (child instanceof Button) card = null;
+        }
 
         ScrollView scroll = new ScrollView(requireContext());
         scroll.addView(root, new ViewGroup.LayoutParams(

@@ -101,6 +101,7 @@
              here. No safe-mode screen; crash logger runs silently. -->
         <activity
             android:name=".LauncherActivity"
+            android:screenOrientation="portrait"
             android:exported="true"
             android:label="@string/app_short_name"
             android:launchMode="singleTop"

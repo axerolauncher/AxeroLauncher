@@ -73,10 +73,23 @@ public class MainMenuFragment extends Fragment {
         // Java Mode / Rust Mode switch: Mojo UI stays, settings differ per mode.
         Button mJavaModeButton = view.findViewById(R.id.java_mode_button);
         Button mRustModeButton = view.findViewById(R.id.rust_mode_button);
+        android.widget.TextView modeSubtitle = view.findViewById(R.id.mode_subtitle);
         Runnable refreshMode = () -> {
             boolean rust = AxeroMode.isRust(requireContext());
-            mJavaModeButton.setAlpha(rust ? 0.55f : 1.0f);
-            mRustModeButton.setAlpha(rust ? 1.0f : 0.55f);
+            // Vertical UI: selected mode is filled (emerald Java, orange
+            // Rust), the other stays a dark card. PLAY follows the accent.
+            mJavaModeButton.setBackgroundResource(rust
+                    ? R.drawable.axero_btn_dark : R.drawable.axero_btn_emerald);
+            mJavaModeButton.setTextColor(rust ? 0xFFFFFFFF : 0xFF06231B);
+            mRustModeButton.setBackgroundResource(rust
+                    ? R.drawable.axero_btn_rust : R.drawable.axero_btn_dark);
+            mRustModeButton.setTextColor(rust ? 0xFF2A1200 : 0xFFFFFFFF);
+            mPlayButton.setBackgroundResource(rust
+                    ? R.drawable.axero_btn_rust : R.drawable.axero_btn_emerald);
+            mPlayButton.setTextColor(rust ? 0xFF2A1200 : 0xFF06231B);
+            if (modeSubtitle != null) {
+                modeSubtitle.setText(rust ? "Rust Edition" : "Java Edition");
+            }
             mRustEditionButton.setVisibility(rust ? View.VISIBLE : View.GONE);
             mVersionSpinner.setVisibility(rust ? View.INVISIBLE : View.VISIBLE);
             mEditProfileButton.setVisibility(rust ? View.INVISIBLE : View.VISIBLE);
