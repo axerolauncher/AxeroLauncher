@@ -448,6 +448,10 @@ task bundleRustEngine {
                 'assets/prepare-kit.zip', prepareKit)
         }
         long kitSize = prepareKit.length()
+        if (sha256(prepareKit) !=
+                '80039af856d63ac2ddc2c01cfbcb58ac117193f4db3f4172a6304caa4c39e807') {
+            throw new GradleException('Axero: prepare-kit.zip checksum mismatch')
+        }
         if (kitSize != 1415599L) {
             throw new GradleException(
                 "Axero: prepare-kit.zip unexpected size ${kitSize}")
