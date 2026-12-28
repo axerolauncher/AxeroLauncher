@@ -20,6 +20,16 @@
 
     <style name="MojoLauncher.AppTheme" parent="MojoLauncher"/>
 
+    <!-- HyperActivity extends AGDK GameActivity (AppCompatActivity),
+         so its theme must descend from Theme.AppCompat, like in
+         Hyper Launcher v3 (LGPL-3.0) where it inherits the app theme. -->
+    <style name="Axero.GameTheme" parent="@style/Theme.AppCompat.NoActionBar">
+        <item name="windowNoTitle">true</item>
+        <item name="windowActionBar">false</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
     <style name="MojoLauncher.SeekBar" parent="Widget.AppCompat.SeekBar">
         <item name="android:progressDrawable">@drawable/minepb_progress</item>
         <item name="android:thumb">@drawable/mineknob_on_unfiltered</item>
