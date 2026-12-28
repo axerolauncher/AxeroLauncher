@@ -1,91 +1,116 @@
-<H1 align="center">MojoLauncher (a.k.a. MJLauncher)</H1>
+<h1 align="center">AxeroLauncher</h1>
 
-<a href="./README_RU.md">Readme на русском</a>
+<p align="center">
+  <img src="./docs/images/axero-logo.png" width="120" alt="AxeroLauncher logo">
+</p>
 
-<img src="./app_mojo/src/main/assets/mojo.png" align="left" width="150" height="150" alt="MojoLauncher logo">
+<p align="center">
+  <b>Minecraft Java + Rust Edition launcher for low-end 32-bit Android phones</b><br>
+  A fork of <a href="https://github.com/MojoLauncher/MojoLauncher">MojoLauncher</a> with Rust Mode,
+  Mojo custom controls, hotspot multiplayer, and TikTok LIVE.
+</p>
 
-[![Android CI](https://github.com/MojoLauncher/MojoLauncher/workflows/Android%20CI/badge.svg)](https://github.com/MojoLauncher/MojoLauncher/actions)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/MojoLauncher/MojoLauncher)](https://github.com/MojoLauncher/MojoLauncher/actions)
-[![Discord](https://img.shields.io/discord/1365346109131722753.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/VHdwQFsaGX)
+[![Android CI](https://github.com/axerolauncher/AxeroLauncher/actions/workflows/android.yml/badge.svg)](https://github.com/axerolauncher/AxeroLauncher/actions)
+[![License: LGPL-3.0](https://img.shields.io/badge/License-LGPL--3.0-blue.svg)](./LICENSE)
 
-* MojoLauncher is a launcher, based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher), that allows you to play Minecraft: Java Edition on your Android device!
+> Not an official Minecraft product. Not approved by or associated with Mojang
+> or Microsoft. No Mojang game files are bundled: you need your own Microsoft
+> account that owns Minecraft: Java Edition.
 
-* It can run almost every version of Minecraft, allowing you to use .jar only installers to install modloaders such as [Forge](https://files.minecraftforge.net/) and [Fabric](http://fabricmc.net/) and mods like [OptiFine](https://optifine.net).
+## Download
 
-## Navigation
-- [Introduction](#introduction)
-- [Getting MojoLauncher](#getting-mojolauncher)
-- [Building](#building) 
-- [Current roadmap](#current-roadmap) 
-- [License](#license) 
-- [Contributing](#contributing) 
-- [Credits & Third party components and their licenses](#credits--third-party-components-and-their-licenses-if-available)
+Get the latest APK from the
+[**Releases**](https://github.com/axerolauncher/AxeroLauncher/releases/latest)
+page. Builds target **32-bit ARM (`armeabi-v7a`)** low-end phones first
+(e.g. Redmi A2+, Android 13 Go, PowerVR GE8320).
 
-## Introduction 
-* MojoLauncher is a Minecraft: Java Edition launcher for Android based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)
-* This launcher can launch almost all available Minecraft versions ranging from rd-132211 to 26.x snapshots (including Combat Test versions). 
-* Modding via Forge and Fabric are also supported. 
+First Rust Mode start downloads the Minecraft game files once inside the
+game screen (~2 GB free space, Wi-Fi recommended). After that, PLAY opens
+the game directly.
 
-## Getting MojoLauncher
+## Screenshots
 
-You can get MojoLauncher via four methods:
+| Main UI (vertical) | Settings UI (vertical) |
+|---|---|
+| <img src="./docs/images/axero-main-ui.webp" width="260" alt="AxeroLauncher main UI"> | <img src="./docs/images/axero-settings-ui.webp" width="260" alt="AxeroLauncher settings UI"> |
 
-1. You can get the prebuilt app from the [releases section](http://github.com/mojolauncher/mojolauncher/releases).
+## Features
 
-2. You can get it from Google Play by clicking on this badge:
-[![Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)](https://play.google.com/store/apps/details?id=git.artdeell.mjlaunch)
+- **Java Mode** — MojoLauncher's original flow and settings: almost every
+  Minecraft Java version, Forge/Fabric via .jar installers, mods.
+- **Rust Mode** — Minecraft 26.3 Rust Edition (Horizon engine) inside the
+  app. PLAY downloads/prepares and launches the game directly, no separate
+  app and no setup screen. Graphics API defaults to **OpenGL ES 3.2**
+  (Vulkan / Auto selectable), which suits PowerVR GPUs on low-end phones.
+- **Java / Rust mode switch** on a clean vertical main UI; gear button opens
+  settings with **Java Settings and Rust Settings side by side** — tapping
+  one switches all settings below. Mode settings are stored separately.
+- **Mojo custom controls** — same editor and JSON layout format as
+  MojoLauncher, so layouts import/export between the two launchers. The
+  selected Mojo layout also shows as touch buttons inside the Rust game,
+  with no overlay permission needed.
+- **Hotspot multiplayer** — shows the phone's hotspot/local IP and join
+  address (`IP:25565`), copy/share, and LAN host steps.
+- **TikTok LIVE** — eligibility guide, open TikTok / LIVE Center, masked
+  stream-key fields (never saved), and a background keep-alive foreground
+  service. AxeroLauncher does not encode RTMP itself yet.
+- **Low-end first** — performance presets (Low-End / Balanced / Smooth),
+  RAM allocation that scales with device RAM, world backup to
+  `Downloads/AxeroBackups`, FPS/RAM indicator, silent crash log at
+  `Downloads/AxeroCrash.txt`, update check against this repo's releases.
+- **English UI**, strong contrast, lightweight — made for 2 GB RAM phones.
 
-3. You can get early builds from [Github Actions](http://github.com/mojolauncher/mojolauncher/actions).
+## Device notes
 
-4. You can [build](#building) from source.
-## Building   
-* Build the launcher (it will automatically download all required components)
+- Tested target: **Redmi A2+** (Android 13 Go, Helio G36, PowerVR GE8320,
+  32-bit userspace). Rust Mode is 32-bit ARM only.
+- PowerVR GE8320 supports OpenGL ES 3.2; its Vulkan driver can black-screen,
+  so OpenGL ES 3.2 is the Rust default.
+- Android Go blocks "display over other apps", so AxeroLauncher never asks
+  for overlay permission.
+- Whether a given Minecraft version runs well still depends on the phone's
+  GPU and RAM. Lower render distance and use the Low-End preset first.
+
+## Building
+
+Requirements: JDK 17+, Android SDK (compileSdk 36), Android NDK
+`29.0.14206865` (see `app_mojo/build.gradle`), git submodules for
+`glfw`, `sdl`, `mojoexec`.
+
+```bash
+git submodule update --init --recursive
+./gradlew :app_mojo:assembleFullDebug
+# APK: app_mojo/build/outputs/apk/full/debug/
 ```
-./gradlew :app_mojo:assembleDebug
-```
-If you are building on Windows:
-* Replace `./gradlew` with `.\gradlew.bat`
-* Make sure `mojoexec`, `sdl`, `glfw` are symlinked into `app_mojo/src/main/jni/`
 
-## Current roadmap
-- [x] Instance system in favor of profiles
-- [x] Out-of-the box 1.21.5 support
-- [x] mrpack/CurseForge zip import
-- [x] LTW: enable compute shader/image extensions
-- [x] LTW: resolve issues with Create
-- [ ] LTW: switch to a color-renderable format for framebuffers
-- [ ] Modpack/mod management tool
-- [ ] MMC-compatible instance import
-- [ ] Vintage Story support
-- [ ] Implement common native library standard
+The build downloads components (JRE, engine libraries, prepare-kit) at
+build time with SHA-256 verification, so it needs network access.
+`assembleNoruntimeDebug` builds a smaller APK without the bundled Java
+runtime. Release builds need your own signing keystore.
 
-## Known Issues
-- Some physical mice may have very slow mouse speed
-- On Holy GL4ES, large texture atlases may be distorted (resulting in stretched/blocky textures in modpacks)
-- Probably more, that's why we have a bug tracker ;) 
+See [README_AXERO.md](./README_AXERO.md) for the full AxeroLauncher notes:
+custom-control import steps, Rust engine details and honest limits,
+hotspot and TikTok LIVE scope.
 
-## License
-- MojoLauncher is licensed under [GNU LGPLv3](https://github.com/MojoLauncher/MojoLauncher/blob/v3_openjdk/LICENSE).
+## Credits & license
 
-## Contributing
-Contributions are welcome! We appreciate any type of contribution, not only code. For example, you can help the wiki shape up. You can help the [translation](https://mojolauncher.ru/translate/translator.html) too!
+AxeroLauncher is free and open source under the
+**GNU Lesser General Public License v3.0** (see [LICENSE](./LICENSE)).
+Keep it free with no ads if you publish builds, and keep modified source
+available under LGPL-3.0.
 
-
-Any code change to this repository should be submitted as a pull request. The description should explain what the code does and give steps to execute it.
-
-## Third party components, licenses and sources (when applicable)
-- [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher): [GNU LGPLv3 License](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE)
-- Android Support Libraries: [Apache License 2.0](https://android.googlesource.com/platform/prebuilts/maven_repo/android/+/master/NOTICE.txt).
-- [Holy GL4ES](https://github.com/artdeell/gl4es_extra_extra/): [MIT License](https://github.com/ptitSeb/gl4es/blob/master/LICENSE).
-- [OpenJDK](https://github.com/PojavLauncherTeam/openjdk-multiarch-jdk8u): [GNU GPLv2 License](https://openjdk.java.net/legal/gplv2+ce.html).
-- [GLFW](https://github.com/MojoLauncher/glfw): [zlib license](https://github.com/MojoLauncher/glfw/blob/glfw34/LICENSE.md)
-- [SDL](https://github.com/MojoLauncher/MojoSDL): [zlib license](https://github.com/MojoLauncher/MojoSDL/blob/main/LICENSE.txt)
-- [LWJGL2-GLFW](https://github.com/MojoLauncher/lwjgl2-glfw): 3-Clause BSD license
-- [LWJGL3](https://github.com/LWJGL/lwjgl3): [BSD-3 License](https://github.com/LWJGL/lwjgl3/blob/master/LICENSE.md).
-- [mojoexec](https://github.com/MojoLauncher/mojoexec): [MIT License](https://github.com/MojoLauncher/mojoexec/blob/master/LICENSE)
-- [Mesa 3D Graphics Library](https://gitlab.freedesktop.org/mesa/mesa): [MIT License](https://docs.mesa3d.org/license.html).
-- [pro-grade](https://github.com/pro-grade/pro-grade) (Java sandboxing security manager): [Apache License 2.0](https://github.com/pro-grade/pro-grade/blob/master/LICENSE.txt).
-- [Authlib-Injector](https://github.com/yushijinhun/authlib-injector) (Used for authorisation via ely.by): [AGPL-3.0](https://github.com/yushijinhun/authlib-injector/blob/develop/LICENSE).
-- [alsoft](https://github.com/kcat/openal-soft/) (Audio output library): [GNU Library General Public License](https://github.com/kcat/openal-soft/blob/master/COPYING) and [Modified PFFFT](https://github.com/kcat/openal-soft/blob/master/LICENSE-pffft).
-- [oboe](https://github.com/google/oboe): [Apache License 2.0](https://github.com/google/oboe/blob/main/LICENSE).
-- Thanks to [Mineskin](https://mineskin.eu/) for providing Minecraft avatars.
+- [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher) — the upstream
+  launcher this fork is based on (LGPL-3.0), itself based on
+  [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)
+  (LGPL-3.0). All upstream credits and notices are kept.
+- [Hyper Launcher v3](https://github.com/ashmeet-op/Hyper_Launcher_v3) —
+  Ashmeet and contributors (LGPL-3.0). Axero's Rust direct launch adapts
+  its approach, and release builds bundle its unmodified 32-bit engine
+  libraries at build time, SHA-256 verified.
+- [Horizon](https://github.com/horizon-rust/horizon) — Ludovic Marie and
+  contributors (LGPL-3.0). The Rust rewrite of Minecraft Java Edition.
+- [Starling](https://github.com/starling-client/starling) — JuanLuci,
+  Vasysik and contributors (PolyForm Shield 1.0.0 + Starling Additional
+  Terms). Required Notice: Copyright The Starling contributors
+  (https://github.com/starling-client/starling)
+- Third-party components keep their own licenses.
