@@ -108,11 +108,18 @@ public final class HorizonEnvironment {
             Log.w(TAG, "Could not write graphics config", e);
         }
 
+        // Always point the engine at the Java 25 runtime home, like
+        // Hyper Launcher does. Axero installs Internal-25 before PLAY
+        // (see RustEditionActivity), so the engine finds Java there
+        // instead of downloading it itself.
         File javaHome = findJavaHome(context);
-        if (javaHome != null) {
-            set("HORIZON_JAVA_HOME", javaHome.getAbsolutePath());
-            set("JAVA_HOME", javaHome.getAbsolutePath());
+        if (javaHome == null) {
+            File dataDir = context.getFilesDir().getParentFile();
+            File base = dataDir != null ? dataDir : context.getFilesDir();
+            javaHome = new File(base, "runtimes/Internal-25");
         }
+        set("HORIZON_JAVA_HOME", javaHome.getAbsolutePath());
+        set("JAVA_HOME", javaHome.getAbsolutePath());
 
         writeExtrasFile(gameDir);
     }

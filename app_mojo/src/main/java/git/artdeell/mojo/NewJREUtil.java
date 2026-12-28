@@ -211,6 +211,17 @@ public class NewJREUtil {
         instance.write();
     }
 
+    /**
+     * Axero: make sure the Java 25 runtime is installed before the Rust
+     * engine starts, so the engine does not have to download Java
+     * itself during first-run preparation. Downloads the same signed
+     * Mojo runtime packages Java Mode uses (about 27 MB total).
+     */
+    public static void ensureJava25(AssetManager assetManager)
+            throws RuntimeSelectionException {
+        checkInternalRuntime(assetManager, InternalRuntime.JRE_25);
+    }
+
     private enum InternalRuntime {
         JRE_17(17, "Internal-17", "components/jre-new"),
         JRE_21(21, "Internal-21", "components/jre-21"),

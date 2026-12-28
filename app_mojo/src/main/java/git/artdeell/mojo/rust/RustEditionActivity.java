@@ -16,6 +16,8 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.ashmeet.hyperlauncher.android.HyperActivity;
 
+import git.artdeell.mojo.NewJREUtil;
+
 /**
  * Rust Mode play + settings.
  *
@@ -137,26 +139,47 @@ public class RustEditionActivity extends FragmentActivity {
         // PLAY never blocks on it.
         mPreparing = true;
         mPlayButton.setEnabled(false);
-        try {
-            RustGraphicsConfig.apply(this, api);
-            RustDirectLaunch.prepareProfile(this);
-            if (!RustDirectLaunch.isGamePrepared(this)) {
-                mStatus.setText("First Rust start only: the engine "
-                        + "downloads the Minecraft 26.3 game files "
-                        + "(~2 GB free, Wi-Fi recommended) inside the "
-                        + "game screen and prepares them once. After "
-                        + "that, PLAY opens the game directly. Offline "
-                        + "profile \"Player\" is ready; Microsoft sign-in "
-                        + "is optional, only for most servers.");
+        mProgress.setIndeterminate(true);
+        mProgress.setVisibility(ProgressBar.VISIBLE);
+        mStatus.setText("Preparing Java 25 for the Rust engine "
+                + "(one-time download, about 27 MB, Wi-Fi recommended). "
+                + "Axero installs it now so the game does not get "
+                + "stuck on its own Java download…");
+        new Thread(() -> {
+            String error = null;
+            try {
+                // Install Java 25 first and point the engine at it
+                // (JAVA_HOME), instead of letting the engine download
+                // Java itself with no progress shown.
+                NewJREUtil.ensureJava25(getAssets());
+                RustGraphicsConfig.apply(this, api);
+                RustDirectLaunch.prepareProfile(this);
+            } catch (Exception e) {
+                error = e.getMessage();
             }
-            launchRustGame();
-        } catch (Exception e) {
-            mStatus.setText("Could not start the Rust game: " + e.getMessage());
-        } finally {
-            mPreparing = false;
-            mPlayButton.setEnabled(true);
-            mProgress.setVisibility(ProgressBar.GONE);
-        }
+            String failure = error;
+            runOnUiThread(() -> {
+                mPreparing = false;
+                mPlayButton.setEnabled(true);
+                mProgress.setVisibility(ProgressBar.GONE);
+                if (failure != null) {
+                    mStatus.setText("Could not prepare Java for Rust: "
+                            + failure + "\nCheck your internet "
+                            + "connection and tap PLAY again. Your "
+                            + "downloaded game files are kept.");
+                    return;
+                }
+                if (!RustDirectLaunch.isGamePrepared(this)) {
+                    mStatus.setText("Java is ready. First Rust start "
+                            + "only: the engine downloads the Minecraft "
+                            + "26.3 game files (~2 GB free, Wi-Fi "
+                            + "recommended) inside the game screen and "
+                            + "prepares them once. After that, PLAY "
+                            + "opens the game directly.");
+                }
+                launchRustGame();
+            });
+        }, "axero-rust-prepare").start();
     }
 
     private static String apiLabel(String api) {
