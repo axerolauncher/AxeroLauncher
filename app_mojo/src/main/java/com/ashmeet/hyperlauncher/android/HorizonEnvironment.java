@@ -173,6 +173,9 @@ public final class HorizonEnvironment {
             String content = new String(readAll(options), StandardCharsets.UTF_8);
             String updated = content.replaceAll("(?m)^pauseOnLostFocus:.*$",
                     "pauseOnLostFocus:false");
+            // The narrator is unsupported on Android in this engine;
+            // keep it off so startup does not try to load it.
+            updated = updated.replaceAll("(?m)^narrator:.*$", "narrator:0");
             if (!updated.equals(content)) {
                 try (FileOutputStream out = new FileOutputStream(options)) {
                     out.write(updated.getBytes(StandardCharsets.UTF_8));

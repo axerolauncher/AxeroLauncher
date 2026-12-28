@@ -75,6 +75,17 @@ public class HyperActivity extends com.google.androidgamesdk.GameActivity {
         } catch (Throwable ignored) {}
 
         super.onCreate(savedInstanceState);
+        // Mojo custom controls as an in-activity touch layer over the
+        // game surface. No overlay permission is needed for this.
+        try {
+            addContentView(
+                    new git.artdeell.mojo.rust.RustControlsOverlay(this),
+                    new android.view.ViewGroup.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        } catch (Throwable e) {
+            Log.w(TAG, "Mojo controls overlay unavailable", e);
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             WindowManager.LayoutParams params = getWindow().getAttributes();
