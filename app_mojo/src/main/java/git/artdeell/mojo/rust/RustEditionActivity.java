@@ -90,6 +90,11 @@ public class RustEditionActivity extends FragmentActivity {
         mPlayButton.setOnClickListener(v -> prepareAndPlay());
         root.addView(mPlayButton);
 
+        Button shareLog = new Button(this);
+        shareLog.setText("SHARE RUST LOG");
+        shareLog.setOnClickListener(v -> shareRustLog());
+        root.addView(shareLog);
+
         setContentView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         updateStatus();
@@ -152,6 +157,9 @@ public class RustEditionActivity extends FragmentActivity {
                 // (JAVA_HOME), instead of letting the engine download
                 // Java itself with no progress shown.
                 NewJREUtil.ensureJava25(getAssets());
+                String diag = RustDiagnostics.checkAndLog(this);
+                runOnUiThread(() -> mStatus.setText(
+                        "Rust check: " + diag + "\nStarting game…"));
                 RustGraphicsConfig.apply(this, api);
                 RustDirectLaunch.prepareProfile(this);
             } catch (Exception e) {
@@ -186,6 +194,28 @@ public class RustEditionActivity extends FragmentActivity {
         if (RustGraphicsConfig.API_OPENGL.equals(api)) return "OpenGL ES 3.2";
         if (RustGraphicsConfig.API_VULKAN.equals(api)) return "Vulkan";
         return "Auto";
+    }
+
+    private void shareRustLog() {
+        new Thread(() -> {
+            try {
+                RustDiagnostics.checkAndLog(this);
+            } catch (Throwable ignored) {}
+            runOnUiThread(() -> {
+                java.io.File log = RustDiagnostics.logFile(this);
+                String text = "";
+                try {
+                    byte[] data = java.nio.file.Files.readAllBytes(log.toPath());
+                    text = new String(data, java.nio.charset.StandardCharsets.UTF_8);
+                } catch (Throwable ignored) {}
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType("text/plain");
+                share.putExtra(Intent.EXTRA_SUBJECT, "Axero Rust log");
+                share.putExtra(Intent.EXTRA_TEXT,
+                        text.isEmpty() ? "No Rust log yet. Tap PLAY first." : text);
+                startActivity(Intent.createChooser(share, "Share Rust log"));
+            });
+        }, "axero-rust-log").start();
     }
 
     private void launchRustGame() {

@@ -119,7 +119,22 @@ public final class HorizonEnvironment {
             javaHome = new File(base, "runtimes/Internal-25");
         }
         set("HORIZON_JAVA_HOME", javaHome.getAbsolutePath());
+        set("STARLING_JAVA_HOME", javaHome.getAbsolutePath());
+        set("HYPER_HORIZON_JAVA_HOME", javaHome.getAbsolutePath());
         set("JAVA_HOME", javaHome.getAbsolutePath());
+        set("HOME", home.getPath());
+        // bin/java has no RUNPATH and needs libjli.so from the runtime
+        // lib folder; without this the engine's Java check fails and
+        // it falls back to downloading its own Java.
+        String nativeLibDir = context.getApplicationInfo().nativeLibraryDir;
+        set("LD_LIBRARY_PATH",
+                new File(javaHome, "lib").getAbsolutePath() + ":"
+                + new File(javaHome, "lib/client").getAbsolutePath() + ":"
+                + new File(javaHome, "lib/server").getAbsolutePath() + ":"
+                + nativeLibDir);
+        String path = System.getenv("PATH");
+        set("PATH", new File(javaHome, "bin").getAbsolutePath()
+                + (path == null ? "" : ":" + path));
 
         writeExtrasFile(gameDir);
     }
