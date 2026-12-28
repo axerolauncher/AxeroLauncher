@@ -78,72 +78,63 @@ indicator, and a Low-End preset chip.
 - Update check against `axerolauncher/AxeroLauncher` GitHub releases on
   open and from Settings.
 
-## Rust Edition 26.3 — engine embedded inside Axero
+## Rust Edition 26.3 — Hyper Launcher v3 direct launch
 
 "Minecraft Rust Edition" is **Horizon**: Minecraft: Java Edition 26.3
 rewritten from scratch in Rust by Ludovic Marie and contributors
-([horizon-rust/horizon](https://github.com/horizon-rust/horizon)). The
-Android port is **Starling**
-([starling-client/starling](https://github.com/starling-client/starling),
-by JuanLuci and Vasysik). AxeroLauncher is **based on Starling** for its
-Rust Mode and links to that project here and in-app.
+([horizon-rust/horizon](https://github.com/horizon-rust/horizon)).
 
-**No separate app:** the engine runs inside AxeroLauncher's own process.
-Release builds bundle the unmodified engine components (dex, native
-libraries for arm64-v8a + armeabi-v7a, game-preparation assets) inside
-the Axero APK at build time from the pinned official Starling v0.9.3
-release, SHA-256 verified in CI (see `.github/workflows/android.yml`).
-On first Rust launch they are extracted to Axero's internal storage and
-loaded in-process (`RustEngineManager` + `AxeroComponentFactory`); the
-game activity is declared in Axero's manifest under its original class
-name. Builds without a bundled engine for the phone's CPU download the
-same pinned release into Axero storage on first Rust play and extract it
-there — it is never handed to Android's installer and never opened as a
-separate app. Custom controls are MojoLauncher layouts
-(`controlmap/*.json`, importable from MojoLauncher), selectable in Rust
-settings and drawn over the Rust game by the controls overlay (overlay
-permission required; can be turned off — the engine also has its own
-touch controls).
+**Direct launch, no setup screen:** Rust PLAY in the Mojo UI prepares
+the engine home, an offline "Player" account (`accounts.json`) and the
+graphics choice, then starts the game activity directly. This follows
+**Hyper Launcher v3** by Ashmeet
+([ashmeet-op/Hyper_Launcher_v3](https://github.com/ashmeet-op/Hyper_Launcher_v3),
+LGPL-3.0), whose direct-launch approach Axero adapts in its own Java
+code: a `GameActivity` host (`com.ashmeet.hyperlauncher.android.HyperActivity`,
+the class name the native engine expects), environment/account setup
+before the native library loads (`HorizonEnvironment`), and the
+engine's own built-in touch controls (no overlay permission). Axero
+keeps its Mojo UI, Java/Rust mode switch, side-by-side Java and Rust
+settings, Mojo custom-controls import, hotspot and TikTok LIVE.
 
-Pinned v0.9.3 assets (2026-12-17):
-
-| ABI | Size | SHA-256 |
-| --- | --- | --- |
-| arm64-v8a | 95,218,417 B | `e0c75d72345c82e03b412dd7cb60d5faee79915ddc4b6b6e08260ec544df6cb8` |
-| armeabi-v7a | 55,867,308 B | `45e5f3be5c1b44854056e193f34caab0af9210ddea644e2e49a122c084afcfc8` |
-| x86_64 | 66,770,840 B | `0838cbb7bebfa9ac2ea23cf5480c2e3b083958526297773cf0ff34e88cba85d2` |
-| x86 | 72,185,740 B | `f8414189736a3d11454f6d8ff1af592daf474cc793d3eccbdab0068bf74a9cdd` |
-
-License: Starling is PolyForm Shield 1.0.0 + Starling Additional Terms.
-The Additional Terms allow free forks that are open-source, free with no
-ads/payment gating (including any launcher that starts it), and state
-they are based on Starling with a link — AxeroLauncher follows that:
-keep it free, no ads, source public.
-Required Notice: Copyright The Starling contributors (https://github.com/starling-client/starling)
+**Engine inside the APK:** release builds bundle the unmodified
+32-bit engine libraries (`libhorizon_android.so`,
+`libstarling_java.so`, `libstarling_javac.so`) and `prepare-kit.zip`
+inside the Axero APK at build time, downloaded from the Hyper
+Launcher v3 repository and SHA-256 verified in
+`app_mojo/build.gradle` (`bundleRustEngine`). They are not committed
+to this repository. No separate app is installed or opened, and no
+Mojang game files are bundled.
 
 ### Honest limits
 
-- Rust Mode needs **Android 9+** for the embedded launch
-  (AppComponentFactory). The engine has **both Vulkan and OpenGL ES
-  backends**; Axero's Graphics API selector (Rust Settings, beside Java
-  Settings) defaults to **OpenGL ES 3.2** because the target Redmi A2+
-  PowerVR GE8320 supports OpenGL ES 3.2 while its Vulkan driver can
-  black-screen. Axero writes the engine's own `sunrise-graphics.txt` /
-  `android-launcher.json` choice before PLAY and checks device
-  Vulkan/OpenGL ES capability first, with a clear message instead of a
-  black screen. Java Mode Graphics API selector offers **OpenGL 3.2
-  (LTW, OpenGL ES 3, Minecraft 1.17+/26.3)** and OpenGL ES 2 (GL4ES,
-  old versions); presets default Java to OpenGL 3.2 (LTW).
-- Opening Axero goes **straight to the Mojo UI** (no safe-mode screen);
-  the crash logger runs silently and writes `Downloads/AxeroCrash.txt`.
-- The engine native libraries are bundled in the APK at
-  `lib/armeabi-v7a/` (incl. `libsunrise_android.so`) so NativeActivity
-  can load them, as well as in assets for in-process extraction.
-- First start prepares game files on the phone (~2 GB free space,
-  Wi-Fi, plugged in); sign in with your own Microsoft account that owns
-  Minecraft: Java Edition. No Mojang files are bundled.
-- Bundling the engine makes the APK much larger (~150 MB class). That
-  is the cost of "engine inside Axero, no separate download/app".
+- Rust Mode is **32-bit ARM only** (`armeabi-v7a`, e.g. Redmi A2+).
+  `-PaxeroAllAbi` builds the Java side for every ABI, but the Rust
+  engine library is still only the 32-bit ARM one.
+- Graphics API selector (Rust Settings, beside Java Settings)
+  defaults to **OpenGL ES 3.2** because the target Redmi A2+ PowerVR
+  GE8320 supports OpenGL ES 3.2 while its Vulkan driver can
+  black-screen. Axero writes the choice (`sunrise-graphics.txt` /
+  `horizon-graphics.txt` / `android-launcher.json`) and the
+  `HORIZON_*` environment before PLAY, and checks device
+  Vulkan/OpenGL ES capability first, with a clear message instead of
+  a black screen. Java Mode Graphics API selector offers
+  **OpenGL 3.2 (LTW)** and OpenGL ES 2 (GL4ES); presets default Java
+  to OpenGL 3.2 (LTW).
+- Opening Axero goes **straight to the Mojo UI** (no safe-mode
+  screen); the crash logger runs silently and writes
+  `Downloads/AxeroCrash.txt`.
+- **First start only:** the engine downloads the Minecraft game
+  files itself (~2 GB free space, Wi-Fi, plugged in) and prepares
+  them once inside the game screen. After that, PLAY opens the game
+  directly. The offline "Player" profile is ready; Microsoft sign-in
+  is optional, only for most servers.
+- Bundling the engine makes the APK much larger (~150 MB class).
+  That is the cost of "engine inside Axero, no separate
+  download/app".
+- Touch controls rely on the engine's built-in controls; the Mojo
+  control layout can be selected/edited/imported in Rust Settings,
+  but no overlay is drawn over the Rust game.
 - Not yet verified on Stephen's phone; he tests the APK.
 
 ## Hotspot multiplayer (LAN)
@@ -223,17 +214,20 @@ replace them with your own before publishing anything.
   PojavLauncher (LGPL-3.0). AxeroLauncher keeps the same license and all
   upstream credits/notices; modified source must stay available under
   LGPL-3.0 when you distribute builds.
+- Hyper Launcher v3 — Ashmeet and contributors, LGPL-3.0
+  (https://github.com/ashmeet-op/Hyper_Launcher_v3). Axero's Rust
+  direct launch adapts its approach (GameActivity host, environment
+  and account setup before the native engine loads) in Axero's own
+  Java code, and bundles its unmodified 32-bit engine libraries and
+  prepare-kit.zip at build time, SHA-256 verified.
 - Horizon — Ludovic Marie and contributors, LGPL-3.0 (originally MIT).
 - Starling — JuanLuci, Vasysik and contributors, PolyForm Shield 1.0.0 +
-  Starling Additional Terms. AxeroLauncher's Rust Mode is based on
-  Starling (https://github.com/starling-client/starling) and embeds its
-  unmodified engine components under the free-fork terms; it does not
-  use Starling's logo/icon as its own.
+  Starling Additional Terms (https://github.com/starling-client/starling);
+  engine components of that name ship inside the bundled libraries.
   Required Notice: Copyright The Starling contributors (https://github.com/starling-client/starling)
 - Third-party components keep their own licenses (see upstream README).
 
-Keep AxeroLauncher free with no ads if you publish it: that keeps it clear
-of Starling's noncompete terms for launchers that install/start it.
+Keep AxeroLauncher free with no ads if you publish it.
 
 ## Putting this fork on your GitHub (Stephen)
 

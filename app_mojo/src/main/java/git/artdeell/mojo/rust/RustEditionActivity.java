@@ -1,6 +1,5 @@
 package git.artdeell.mojo.rust;
 
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
@@ -15,26 +14,27 @@ import android.widget.Toast;
 
 import androidx.fragment.app.FragmentActivity;
 
-import java.util.Locale;
+import com.ashmeet.hyperlauncher.android.HyperActivity;
 
 /**
  * Rust Mode play + settings.
  *
- * PLAY (EXTRA_AUTOPLAY) downloads/prepares the engine and launches the
- * game immediately — it does not open Rust settings first. No overlay /
+ * PLAY (EXTRA_AUTOPLAY) prepares the engine home, offline account and
+ * graphics choice, then launches the game directly — no settings
+ * screen, no second launcher, no setup screen, and no overlay /
  * display-over-other-apps permission is ever requested.
  *
- * The Rust engine (Starling, Android port of Horizon: Minecraft: Java
- * Edition 26.3 rewritten in Rust) is embedded in AxeroLauncher and runs
- * in Axero's own process - no separate app is installed or opened.
- *
- * Required Notice: Copyright The Starling contributors
- * (https://github.com/starling-client/starling)
+ * The direct-launch host follows Hyper Launcher v3 (LGPL-3.0,
+ * https://github.com/ashmeet-op/Hyper_Launcher_v3); the engine is
+ * Horizon (Minecraft: Java Edition 26.3 rewritten in Rust), bundled
+ * inside AxeroLauncher as native libraries. On the first start the
+ * engine downloads and prepares the Minecraft game files itself
+ * (~2 GB free space, once).
  */
 public class RustEditionActivity extends FragmentActivity {
     public static final String EXTRA_AUTOPLAY = "axero_rust_autoplay";
 
-    /** Intent that downloads/prepares and plays right away. */
+    /** Intent that prepares and plays right away. */
     public static Intent playIntent(Context context) {
         Intent intent = new Intent(context, RustEditionActivity.class);
         intent.putExtra(EXTRA_AUTOPLAY, true);
@@ -61,7 +61,7 @@ public class RustEditionActivity extends FragmentActivity {
         TextView title = new TextView(this);
         title.setTextColor(0xFFFFFFFF);
         title.setShadowLayer(3f, 0f, 1f, 0xAA000000);
-        title.setText(autoplay ? "Rust Mode — downloading / preparing…"
+        title.setText(autoplay ? "Rust Mode — starting game…"
                 : "Rust Mode — Minecraft 26.3");
         title.setTextSize(20);
         root.addView(title);
@@ -94,33 +94,34 @@ public class RustEditionActivity extends FragmentActivity {
         if (autoplay) prepareAndPlay();
     }
 
-    private void updateStatus() {
-        RustEngineManager.EngineBuild build = RustEngineManager.pickBuild();
-        String abi = build == null ? "unsupported CPU" : build.abi;
-        String state;
-        if (RustEngineManager.isReady(this)) {
-            state = "ready inside Axero";
-        } else if (RustEngineManager.isBundled(this)) {
-            state = "bundled in this APK, first play prepares it";
-        } else {
-            state = "first play downloads it into Axero storage ("
-                    + (build == null ? "?" : String.format(Locale.US, "%.0f MB", build.sizeBytes / 1e6))
-                    + "), no separate app";
+    private static boolean engineAbiSupported() {
+        for (String abi : Build.SUPPORTED_ABIS) {
+            if ("armeabi-v7a".equals(abi)) return true;
         }
-        mStatus.setText("Engine: Starling v" + RustEngineManager.ENGINE_VERSION
-                + " (" + abi + ") — " + state
+        return false;
+    }
+
+    private void updateStatus() {
+        String state = engineAbiSupported()
+                ? "bundled in this APK (32-bit), PLAY opens the game directly"
+                : "this build has no Rust engine for this CPU (32-bit ARM only)";
+        mStatus.setText("Engine: Horizon Rust Edition 26.3 — " + state
                 + "\nGraphics API: " + apiLabel(AxeroMode.rustGraphicsApi(this))
                 + " (OpenGL ES " + RustGraphicsConfig.glEsVersion(this)
                 + ", Vulkan " + (RustGraphicsConfig.hasVulkan(this) ? "yes" : "no") + ")"
-                + "\nFirst start prepares game files (~2 GB free space, "
-                + "Wi-Fi recommended).");
+                + "\nFirst start only: the engine downloads the Minecraft "
+                + "game files (~2 GB free space, Wi-Fi recommended) and "
+                + "prepares them once.");
     }
 
     private void prepareAndPlay() {
         if (mPreparing) return;
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            Toast.makeText(this, "Rust Mode needs Android 9+ for the embedded engine",
-                    Toast.LENGTH_LONG).show();
+        if (!engineAbiSupported()) {
+            String message = "Rust Mode needs a 32-bit ARM (armeabi-v7a) "
+                    + "engine build, which this APK does not include for "
+                    + "this phone. Java Mode still works.";
+            mStatus.setText(message);
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
             return;
         }
         String api = AxeroMode.rustGraphicsApi(this);
@@ -131,40 +132,31 @@ public class RustEditionActivity extends FragmentActivity {
             return;
         }
         // Write the engine's graphics choice (OpenGL ES 3.2 default for
-        // PowerVR) before download/launch so there is no black screen.
-        RustGraphicsConfig.apply(this, api);
-        // Pre-create profile + offline account so PLAY goes straight
-        // to the game instead of a second launcher/setup screen.
-        RustDirectLaunch.prepareProfile(this);
-        if (!RustDirectLaunch.isGamePrepared(this)) {
-            mStatus.setText("First Rust start only: the engine downloads "
-                    + "the Minecraft 26.3 game files (~2 GB free, Wi-Fi "
-                    + "recommended) inside the game screen and prepares "
-                    + "them once. After that, PLAY opens the game directly. "
-                    + "Offline profile \"Player\" is ready; Microsoft "
-                    + "sign-in is optional, only for most servers.");
-        }
-        // No overlay permission check: PLAY never blocks on it.
+        // PowerVR) and pre-create profile + offline account so PLAY
+        // goes straight to the game. No overlay permission check:
+        // PLAY never blocks on it.
         mPreparing = true;
         mPlayButton.setEnabled(false);
-        mProgress.setVisibility(ProgressBar.VISIBLE);
-        new Thread(() -> {
-            try {
-                RustEngineManager.ensureEngine(this, (message, percent) ->
-                        runOnUiThread(() -> {
-                            mStatus.setText(message);
-                            mProgress.setProgress(percent);
-                        }));
-                runOnUiThread(this::launchRustGame);
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    mPreparing = false;
-                    mPlayButton.setEnabled(true);
-                    mProgress.setVisibility(ProgressBar.GONE);
-                    mStatus.setText("Could not prepare the Rust engine: " + e.getMessage());
-                });
+        try {
+            RustGraphicsConfig.apply(this, api);
+            RustDirectLaunch.prepareProfile(this);
+            if (!RustDirectLaunch.isGamePrepared(this)) {
+                mStatus.setText("First Rust start only: the engine "
+                        + "downloads the Minecraft 26.3 game files "
+                        + "(~2 GB free, Wi-Fi recommended) inside the "
+                        + "game screen and prepares them once. After "
+                        + "that, PLAY opens the game directly. Offline "
+                        + "profile \"Player\" is ready; Microsoft sign-in "
+                        + "is optional, only for most servers.");
             }
-        }, "axero-rust-prepare").start();
+            launchRustGame();
+        } catch (Exception e) {
+            mStatus.setText("Could not start the Rust game: " + e.getMessage());
+        } finally {
+            mPreparing = false;
+            mPlayButton.setEnabled(true);
+            mProgress.setVisibility(ProgressBar.GONE);
+        }
     }
 
     private static String apiLabel(String api) {
@@ -174,29 +166,9 @@ public class RustEditionActivity extends FragmentActivity {
     }
 
     private void launchRustGame() {
-        // Engine providers are disabled in the manifest so they never
-        // instantiate at launcher startup; enable them only now.
-        try {
-            android.content.pm.PackageManager pm = getPackageManager();
-            for (String provider : new String[]{
-                    "io.github.juanluci.starling.UpdateProvider",
-                    "io.github.juanluci.starling.GameFolderProvider"}) {
-                pm.setComponentEnabledSetting(new ComponentName(this, provider),
-                        android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                        android.content.pm.PackageManager.DONT_KILL_APP);
-            }
-        } catch (Exception ignored) {}
-        mPreparing = false;
-        mPlayButton.setEnabled(true);
-        mProgress.setVisibility(ProgressBar.GONE);
-        Intent game = new Intent();
-        game.setComponent(new ComponentName(this, RustEngineManager.GAME_ACTIVITY));
+        Intent game = new Intent(this, HyperActivity.class);
         game.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         RustDirectLaunch.addExtras(this, game);
-        try {
-            startActivity(game);
-        } catch (Exception e) {
-            mStatus.setText("Could not open the Rust game: " + e.getMessage());
-        }
+        startActivity(game);
     }
 }

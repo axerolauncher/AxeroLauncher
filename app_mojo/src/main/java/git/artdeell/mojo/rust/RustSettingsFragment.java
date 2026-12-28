@@ -52,9 +52,11 @@ public class RustSettingsFragment extends Fragment {
         about.setTextColor(0xFFB7E4C7);
         about.setText("The Rust engine runs inside AxeroLauncher itself — no other app "
                 + "to install or open, and no display-over-other-apps permission. "
-                + "Based on Starling (github.com/starling-client/starling), free and "
-                + "open source. You need your own Microsoft account with Minecraft: "
-                + "Java Edition; no Mojang files are included.");
+                + "Direct launch follows Hyper Launcher v3 "
+                + "(github.com/ashmeet-op/Hyper_Launcher_v3, LGPL-3.0); the engine "
+                + "is Horizon, Minecraft: Java Edition 26.3 rewritten in Rust. "
+                + "First start downloads the game files once (~2 GB free). "
+                + "No Mojang files are included.");
         root.addView(about);
 
         final TextView renderLabel = text("", 16, false);

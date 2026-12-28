@@ -25,3 +25,7 @@
  -keep class git.artdeell.mojo.prefs.screens** {*;}
 
 
+
+# Rust engine host: native code looks these up by name (Hyper Launcher v3 style).
+-keep class com.ashmeet.hyperlauncher.android.HyperActivity { *; }
+-keep class com.ashmeet.hyperlauncher.android.HorizonEnvironment { *; }

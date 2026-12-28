@@ -512,9 +512,9 @@ public class AxeroHomeActivity extends Activity {
                     File[] roots = {
                             new File(Tools.DIR_GAME_HOME),
                             new File(Environment.getExternalStorageDirectory(), "Starling"),
-                            new File(getFilesDir(), "rust-engine"),
+                            getFilesDir(),
                     };
-                    String[] names = {"java", "rust-starling", "rust-engine"};
+                    String[] names = {"java", "rust-shared", "rust"};
                     for (int i = 0; i < roots.length; i++) {
                         count += zipWorlds(roots[i], names[i], out);
                     }

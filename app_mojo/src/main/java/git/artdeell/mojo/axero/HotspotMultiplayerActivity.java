@@ -25,7 +25,7 @@ import java.util.List;
  * Hotspot / LAN multiplayer helper.
  *
  * Minecraft itself provides the multiplayer: Java Edition singleplayer
- * "Open to LAN" (or a server jar the user runs), and Starling/Horizon LAN
+ * "Open to LAN" (or a server jar the user runs), and Horizon LAN
  * play. This screen only finds this phone's local IP addresses, builds the
  * join address friends type in, and explains the host steps. It does not
  * run a server by itself.
@@ -54,11 +54,11 @@ public class HotspotMultiplayerActivity extends Activity {
                 + "3. Java Edition: open your world, Pause > Open to LAN > Start LAN World. "
                 + "Minecraft shows a port number in chat; friends use IP:that-port.\n"
                 + "   A dedicated server jar uses port 25565 by default.\n"
-                + "4. Rust Edition (Starling): host/open the world for LAN inside Starling; "
+                + "4. Rust Edition: host/open the world for LAN inside the Rust game; "
                 + "friends on the same hotspot join from their multiplayer/LAN list, or by IP if asked.\n\n"
                 + "Friends:\n"
                 + "- Same edition and same Minecraft version as the host (Java with Java, "
-                + "Rust/Starling with Rust/Starling). Bedrock cannot join Java LAN.\n"
+                + "Rust with Rust). Bedrock cannot join Java LAN.\n"
                 + "- Multiplayer > Direct Connection, type the join address below.\n"
                 + "- Online-mode/auth: everyone should sign in with their own account that "
                 + "owns the game; offline names only work where the host allows them.\n\n"

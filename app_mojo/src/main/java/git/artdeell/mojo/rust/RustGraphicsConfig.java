@@ -18,12 +18,12 @@ import java.util.List;
 /**
  * Rust engine graphics API selection.
  *
- * The embedded Starling/Horizon engine has BOTH a Vulkan backend and an
+ * The embedded Horizon engine has BOTH a Vulkan backend and an
  * OpenGL ES backend. It reads the choice from "sunrise-graphics.txt"
  * (line "graphicsApi:opengl|vulkan|auto") in its instance folder, and a
  * "renderer" value ("open-gl" / "vulkan-compatibility" / "vulkan") in
- * "android-launcher.json" in its game folder — the same files Starling's
- * own Diagnostics screen writes.
+ * "android-launcher.json" in its game folder. Axero writes the same
+ * choice to "horizon-graphics.txt" as well, before PLAY.
  *
  * PowerVR GE8320 (Redmi A2+, Helio G36) supports OpenGL ES 3.2 but its
  * Vulkan driver is limited and known to crash/black-screen in this
@@ -82,11 +82,15 @@ public final class RustGraphicsConfig {
         for (File gameFolder : gameFolders(context)) {
             try {
                 writeLauncherRenderer(gameFolder, api);
-                writeGraphicsFile(gameFolder, api);
+                writeGraphicsFile(gameFolder, api, "sunrise-graphics.txt");
+                writeGraphicsFile(gameFolder, api, "horizon-graphics.txt");
                 File profiles = new File(gameFolder, "profiles");
                 File[] dirs = profiles.listFiles(File::isDirectory);
                 if (dirs != null) {
-                    for (File profile : dirs) writeGraphicsFile(profile, api);
+                    for (File profile : dirs) {
+                        writeGraphicsFile(profile, api, "sunrise-graphics.txt");
+                        writeGraphicsFile(profile, api, "horizon-graphics.txt");
+                    }
                 }
             } catch (Exception ignored) {}
         }
@@ -96,15 +100,15 @@ public final class RustGraphicsConfig {
         List<File> folders = new ArrayList<>();
         folders.add(context.getFilesDir());
         try {
-            File shared = new File(Environment.getExternalStorageDirectory(), "Starling");
+            File shared = new File(Environment.getExternalStorageDirectory(), "Starling"); // engine shared folder
             if (shared.isDirectory()) folders.add(shared);
         } catch (Exception ignored) {}
         return folders;
     }
 
-    private static void writeGraphicsFile(File folder, String api) throws Exception {
+    private static void writeGraphicsFile(File folder, String api, String name) throws Exception {
         folder.mkdirs();
-        File file = new File(folder, "sunrise-graphics.txt");
+        File file = new File(folder, name);
         StringBuilder out = new StringBuilder();
         boolean replaced = false;
         if (file.exists()) {
